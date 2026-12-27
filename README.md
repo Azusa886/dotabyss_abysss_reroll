@@ -2,7 +2,7 @@
 
 f8fq g🐻🐎 一款帮助你轻松重刷🐻➗的sm深渊的插件
 
-- QQ：`3795009754`
+- 出了问题建议去找：龙娘、猫娘、大肥鱼
 - 支援：PC-X 版（已适配 2026-12-26 游戏更新：常规深渊 150 层 / 特殊深渊 30 层）
 - 本仓库基于原仓库 [DotGoodGirl114514/dotabyss-remaster](https://github.com/DotGoodGirl114514/dotabyss-remaster) 的 **v1.6.4** 修改；原版功能介绍、截图等请见原仓库。
 
