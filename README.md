@@ -4,7 +4,7 @@ f8fq g🐻🐎 一款帮助你轻松重刷🐻➗的sm深渊的插件
 
 - 出了问题建议去找：龙娘、猫娘、大肥鱼
 - 支援：PC-X 版（已适配 2026-12-26 游戏更新：常规深渊 150 层 / 特殊深渊 30 层）
-- 本仓库基于原仓库 [DotGoodGirl114514/dotabyss-remaster](https://github.com/DotGoodGirl114514/dotabyss-remaster) 的 **v1.6.4** 修改；原版功能介绍、截图等请见原仓库。
+- 当前版本：**v1.7**（基于原仓库 [DotGoodGirl114514/dotabyss-remaster](https://github.com/DotGoodGirl114514/dotabyss-remaster) 的 **v1.6.4** 修改；原版功能介绍、截图等请见原仓库）
 
 ## 相较原版 v1.6.4 的改动
 
@@ -57,8 +57,12 @@ f8fq g🐻🐎 一款帮助你轻松重刷🐻➗的sm深渊的插件
 
 ## 仓库内容 / 安装
 
-- `v1.6.4-stage14/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
+- `v1.7/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
 - `src/AbyssSniff/`：stage14 反编译 C# 源码（含 `AbyssSniff.csproj`，仅为参考工程，编译需自行提供 BepInEx/Project/Il2CppInterop 等引用）。
 - `src/AbyssSniffFix/`：AbyssSniffFix v1.0.0 反编译源码。
 - `tools/patches/`：`patch_stage5..14.ps1` IL 补丁脚本（Mono.Cecil）。
 - `更新说明.md`：本次修改说明与 SHA-256。
+
+## 鸣谢
+
+- 原版 Dot Abyss Remaster 作者：[DotGoodGirl114514](https://github.com/DotGoodGirl114514)
