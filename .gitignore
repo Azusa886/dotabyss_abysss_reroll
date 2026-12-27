@@ -1,0 +1,15 @@
+# build / output
+bin/
+obj/
+*.log
+*.dmp
+
+# local dev
+.vs/
+.idea/
+*.user
+*.bak
+*.bak.dll
+
+# runtime data (do not commit personal config/runtime)
+BepInEx/plugins/AbyssSniff/data/
