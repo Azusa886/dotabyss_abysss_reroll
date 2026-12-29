@@ -38,6 +38,15 @@
 - 規則中的保留條件是 **OR**，任一項達標即保留該場；`reroll_attempt_cap=0` 表示無上限。
 - 同包附帶 `AbyssSniffFix` v1.3.9：深淵入口自動交互（消耗/消費→確定→出撃→行わない→挑む）、檢查點三次確認（続行する→行わない→送らない）、結算畫面1自動點「確認後繼續」、結算畫面2全量統計寫入 `BepInEx/plugins/abyss.txt`、右上角面板「深淵刷取次數」(- / + 按鈕，進入結算畫面1 時 -1，0 次不再進深淵)。
 
+## v1.8 更新自述（2026-12-30）
+
+- **深渊入口自动交互**：深淵TOP 自动点 `消耗`/`消費`（Button_Start）→ 難易度選択 `确定`/`確定` → 編成 `出撃` → スキップ確認 `行わない` → 挑む `挑む`；`決定`/`OK` 由 AutoPlayer 原有目标处理。
+- **每 10 层检查点自动确认**：探索続行確認 `続行する` → スキップ確認 `行わない` → 拠点に送るアイテム（送道具画面）`送らない`。
+- **深渊结算**：结算画面1 自动点「确认后继续」（修正 AbyssMod 翻译后 AutoPlayer 匹配不到而卡住）；结算画面2 读取结算数据全量统计带回的道具（金色5阶/红色5阶/金色6阶/红色6阶），追加写入 `BepInEx\plugins\abyss.txt`（格式：`深渊通过时间--金色 5阶数量  红色 5阶数量  金色 6阶数量  红色 6阶数量`），统计后自动点「下一步」离开结算并继续下一轮。
+- **控制面板「深淵刷取次數」**：右上角面板新增一行 `深淵刷取次數 [-] N [+]`（15 号加粗白字）；进入结算画面1 时剩余次数 -1 并立即保存/刷新面板（`BepInEx\plugins\AbyssSniff\data\run_limit.txt`）；次数为 0 时不再自动进入深渊。交互等待 5s，第二次→第三次确认间隔 3s。
+- **配置**：`force_chain_allow_names` 增加中文名 `热情能量水晶`、`冲击能量水晶`（AbyssMod 翻译后名字匹配，水晶自动施放生效）。
+- **版本号** 1.7 → 1.8。
+
 ## LV5 金／紅裝袋子 ID
 
 將想要的袋子 ID 填入 `pass_requirements[].content_ids`。91–100F 使用 `ナゾの袋ランク5`（`2102xx`），101–150F 使用 `浸食ナゾの袋ランク5`（`2103xx`，101–130F 與 131–150F 共用同一組 ID），兩組 ID 不可混用。
@@ -60,7 +69,7 @@
 - `你需要先下载https://github.com/DotGoodGirl114514/dotabyss-remaster的1.6.4版本再使用本项目的releases进行替换`.
 - `v1.8/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
 - `src/AbyssSniff/`：stage14 反编译 C# 源码（含 `AbyssSniff.csproj`，仅为参考工程，编译需自行提供 BepInEx/Project/Il2CppInterop 等引用）。
-- `src/AbyssSniffFix/`：AbyssSniffFix v1.0.0 反编译源码。
+- `src/AbyssSniffFix/`：AbyssSniffFix v1.3.9 源码（`Plugin.cs`）。
 - `tools/patches/`：`patch_stage5..14.ps1` IL 补丁脚本（Mono.Cecil）。
 - `更新说明.md`：本次修改说明与 SHA-256。
 
