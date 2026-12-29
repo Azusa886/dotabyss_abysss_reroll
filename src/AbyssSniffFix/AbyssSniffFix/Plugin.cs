@@ -1,518 +1,641 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
-using System.Runtime.CompilerServices;
+using System.Text;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
+using UnityEngine;
 
 namespace AbyssSniffFix;
 
-[BepInPlugin("AbyssSniffFix", "AbyssSniffFix", "1.0.0")]
+[BepInPlugin("AbyssSniffFix", "AbyssSniffFix", "1.3.9")]
 public class Plugin : BasePlugin
 {
-	[CompilerGenerated]
-	private static class _003C_003EO
-	{
-		public static AssemblyLoadEventHandler _003C0_003E__OnAssemblyLoad;
-	}
+    internal static ManualLogSource L;
+    private static bool _hooked;
+    private static bool _scanHooked;
+    private static long _nextClickTicks;
+    private static bool _settleCounted;
+    private static long _lastSettleProbeLog;
+    private static int _runLimit;
+    private static string _runLimitInput = "0";
+    private static bool _panelHooked;
+    private static bool _run1Counted;
+    private static long _lastRunBlockLog;
 
-	[CompilerGenerated]
-	private sealed class _003CTranslationDirs_003Ed__7 : System.Collections.Generic.IEnumerable<string>, System.Collections.IEnumerable, System.Collections.Generic.IEnumerator<string>, System.IDisposable, System.Collections.IEnumerator
-	{
-		private int _003C_003E1__state;
+    public override void Load()
+    {
+        L = Log;
+        try
+        {
+            var asm = FindAsm();
+            if (asm != null) Hook(asm);
+            AppDomain.CurrentDomain.AssemblyLoad += OnAssemblyLoad;
+            LoadRunState();
+            L.LogInfo("[AbyssSniffFix] loaded");
+        }
+        catch (Exception ex)
+        {
+            L.LogError("[AbyssSniffFix] Load failed: " + ex);
+        }
+    }
 
-		private string _003C_003E2__current;
+    private static Assembly FindAsm()
+    {
+        foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            try { if (a.GetName().Name == "AbyssSniff") return a; } catch { }
+        }
+        return null;
+    }
 
-		private int _003C_003El__initialThreadId;
+    private static void OnAssemblyLoad(object sender, AssemblyLoadEventArgs args)
+    {
+        try
+        {
+            if (args.LoadedAssembly.GetName().Name == "AbyssSniff") Hook(args.LoadedAssembly);
+        }
+        catch (Exception ex) { L?.LogError("[AbyssSniffFix] AssemblyLoad: " + ex); }
+    }
 
-		private List<string> _003Croots_003E5__1;
+    private static void Hook(Assembly asm)
+    {
+        var t = asm.GetType("AbyssSniff.Reroll.NetherBuffPicker");
+        if (t != null && !_hooked)
+        {
+            var target = t.GetMethod("LoadCatalog", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            if (target != null)
+            {
+                var hm = new Harmony("AbyssSniffFix.translations");
+                hm.Patch(target, postfix: new HarmonyMethod(typeof(Plugin).GetMethod(nameof(AfterLoadCatalog), BindingFlags.Public | BindingFlags.Static)));
+                _hooked = true;
+                L?.LogInfo("[AbyssSniffFix] LoadCatalog postfix installed");
+            }
+        }
+        if (!_scanHooked)
+        {
+            var ap = asm.GetType("AbyssSniff.Reroll.AutoPlayer");
+            if (ap != null)
+            {
+                var scan = ap.GetMethod("Scan", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance);
+                if (scan != null)
+                {
+                    var hm2 = new Harmony("AbyssSniffFix.netherentry");
+                    hm2.Patch(scan, postfix: new HarmonyMethod(typeof(Plugin).GetMethod(nameof(AfterScan), BindingFlags.Public | BindingFlags.Static)));
+                    _scanHooked = true;
+                    L?.LogInfo("[AbyssSniffFix] AutoPlayer.Scan postfix installed (nether entry auto-click)");
+                }
+            }
+        }
+        if (!_panelHooked)
+        {
+            var rp = asm.GetType("AbyssSniff.Reroll.RerollPanel");
+            if (rp != null)
+            {
+                var ongui = rp.GetMethod("OnGUI", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                if (ongui != null)
+                {
+                    var hm3 = new Harmony("AbyssSniffFix.runpanel");
+                    hm3.Patch(ongui, postfix: new HarmonyMethod(typeof(Plugin).GetMethod(nameof(AfterPanelGUI), BindingFlags.Public | BindingFlags.Static)));
+                    _panelHooked = true;
+                    L?.LogInfo("[AbyssSniffFix] RerollPanel.OnGUI postfix installed (run limit input)");
+                }
+            }
+        }
+        AfterLoadCatalog();
+    }
 
-		private Assembly _003Casm_003E5__2;
+    private static string RunStateDir()
+    {
+        return Path.Combine(Paths.PluginPath, "AbyssSniff", "data");
+    }
 
-		private string _003Cp_003E5__3;
+    private static void LoadRunState()
+    {
+        try
+        {
+            string dir = RunStateDir();
+            string lp = Path.Combine(dir, "run_limit.txt");
+            if (File.Exists(lp)) { int v; if (int.TryParse(File.ReadAllText(lp).Trim(), out v) && v >= 0) _runLimit = v; }
+            _runLimitInput = _runLimit.ToString();
+            SaveRunState(); // 重置后立即写回文件，保持显示/存档一致
+        }
+        catch { }
+    }
 
-		private Enumerator<string> _003C_003Es__4;
+    private static void SaveRunState()
+    {
+        try
+        {
+            string dir = RunStateDir();
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "run_limit.txt"), _runLimit.ToString());
+        }
+        catch { }
+    }
 
-		private string _003Croot_003E5__5;
+    // 控制面板（RerollPanel）追加「深淵刷取次數」输入框
+    public static void AfterPanelGUI()
+    {
+        try
+        {
+            var asm = FindAsm(); if (asm == null) return;
+            var rp = asm.GetType("AbyssSniff.Reroll.RerollPanel");
+            if (rp == null) return;
+            var visField = rp.GetField("Visible", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+            bool visible = visField == null || (bool)visField.GetValue(null);
+            if (!visible) return;
+            float x = Screen.width - 216f - 8f;
+            float y = 8f + 28f + 6 * 24f;
+            var ef = asm.GetType("AbyssSniff.Reroll.ExplorationFilter");
+            if (ef != null)
+            {
+                var po = ef.GetProperty("PanelOpen", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                bool open = po != null && (bool)po.GetValue(null);
+                int cats = 0;
+                var ac = ef.GetProperty("AllCats", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                if (ac != null) { var arr = ac.GetValue(null) as Array; if (arr != null) cats = arr.Length; }
+                int rowsCat = (cats + 2 + 4 - 1) / 4;
+                float ex = open ? (46f + rowsCat * 22f + 15f + 2f) : 0f;
+                y += 21f + ex;
+            }
+            y += 4f;
+            GUI.color = new Color(0f, 0f, 0f, 0.62f);
+            GUI.DrawTexture(new Rect(x, y, 216f, 24f), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            var lbl = GUI.skin.label;
+            var btn = GUI.skin.button;
+            int oldLblSize = lbl.fontSize; var oldLblStyle = lbl.fontStyle; var oldLblColor = lbl.normal.textColor;
+            int oldBtnSize = btn.fontSize; var oldBtnStyle = btn.fontStyle; var oldBtnColor = btn.normal.textColor;
+            try
+            {
+                lbl.fontSize = 15; lbl.fontStyle = FontStyle.Bold; lbl.normal.textColor = Color.white;
+                btn.fontSize = 15; btn.fontStyle = FontStyle.Bold; btn.normal.textColor = Color.white;
+                GUI.Label(new Rect(x + 4f, y + 2f, 95f, 20f), "深淵刷取次數");
+                if (GUI.Button(new Rect(x + 100f, y + 1f, 22f, 20f), "-"))
+                {
+                    if (_runLimit > 0) { _runLimit--; SaveRunState(); }
+                }
+                GUI.Label(new Rect(x + 124f, y + 2f, 26f, 20f), _runLimit.ToString());
+                if (GUI.Button(new Rect(x + 152f, y + 1f, 22f, 20f), "+"))
+                {
+                    if (_runLimit < 999) { _runLimit++; SaveRunState(); }
+                }
+            }
+            finally
+            {
+                lbl.fontSize = oldLblSize; lbl.fontStyle = oldLblStyle; lbl.normal.textColor = oldLblColor;
+                btn.fontSize = oldBtnSize; btn.fontStyle = oldBtnStyle; btn.normal.textColor = oldBtnColor;
+            }
+        }
+        catch { }
+    }
 
-		string System.Collections.Generic.IEnumerator<string>.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				return _003C_003E2__current;
-			}
-		}
+    // 进入深渊交互界面（深淵TOP / 難易度選択 / 編成）后自动点下一步：
+    //   編成画面: 出撃
+    //   難易度選択: 确定/確定（仅当屏幕出现「難易度」文本）
+    //   深淵TOP: 消費/消耗（Button_Start）
+    public static void AfterScan()
+    {
+        try
+        {
+            long now = DateTime.UtcNow.Ticks;
+            if (now < _nextClickTicks) return;
+            var asm = FindAsm();
+            if (asm == null) return;
+            var ap = asm.GetType("AbyssSniff.Reroll.AutoPlayer");
+            if (ap == null) return;
+            var find = ap.GetMethod("FindButtonByLabelExact", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+            if (find == null) return;
 
-		object System.Collections.IEnumerator.Current
-		{
-			[DebuggerHidden]
-			get
-			{
-				return _003C_003E2__current;
-			}
-		}
+            // 探索報酬 / 深淵結算画面2：统计带回的道具一次，并点「下一步」离开结算
+            object nextBtn = find.Invoke(null, new object[] { "下一步" });
+            if (nextBtn != null)
+            {
+                if (!_settleCounted)
+                {
+                    if (DoSettlementStats()) _settleCounted = true;
+                }
+                if (ClickButton(nextBtn))
+                {
+                    _nextClickTicks = now + TimeSpan.TicksPerMillisecond * 3000;
+                    L?.LogInfo("[AbyssSniffFix] abyss result: clicked '下一步'");
+                }
+                return;
+            }
+            _settleCounted = false;
 
-		[DebuggerHidden]
-		public _003CTranslationDirs_003Ed__7(int _003C_003E1__state)
-		{
-			this._003C_003E1__state = _003C_003E1__state;
-			_003C_003El__initialThreadId = Environment.CurrentManagedThreadId;
-		}
+            // 结算演出/報酬画面：全屏触摸区「确认后继续」/「確認して次へ」（AbyssMod 翻译后 AutoPlayer 的中心点击目标匹配不到）
+            // 注意：放在「下一步」之后——画面2 同时有 FullScreenTouchArea 与 下一步，必须优先处理 下一步 才不会卡住
+            object contTouch = find.Invoke(null, new object[] { "确认后继续" });
+            if (contTouch == null) contTouch = find.Invoke(null, new object[] { "確認して次へ" });
+            if (contTouch != null)
+            {
+                // 进入结算画面1 → 深淵刷取次數 -1 并立即保存/刷新面板显示
+                if (!_run1Counted)
+                {
+                    _run1Counted = true;
+                    if (_runLimit > 0) _runLimit--;
+                    SaveRunState();
+                    L?.LogInfo("[AbyssSniffFix] entered settlement screen 1 — 深淵刷取次數 remaining=" + _runLimit);
+                }
+                if (ClickButton(contTouch))
+                {
+                    _nextClickTicks = now + TimeSpan.TicksPerMillisecond * 3000;
+                    L?.LogInfo("[AbyssSniffFix] abyss result: clicked '确认后继续'");
+                }
+                return;
+            }
+            _run1Counted = false;
 
-		[DebuggerHidden]
-		void System.IDisposable.Dispose()
-		{
-			//IL_003d: Unknown result type (might be due to invalid IL or missing references)
-			int num = _003C_003E1__state;
-			if (num == -3 || (uint)(num - 1) <= 1u)
-			{
-				try
-				{
-				}
-				finally
-				{
-					_003C_003Em__Finally1();
-				}
-			}
-			_003Croots_003E5__1 = null;
-			_003Casm_003E5__2 = null;
-			_003Cp_003E5__3 = null;
-			_003C_003Es__4 = default(Enumerator<string>);
-			_003Croot_003E5__5 = null;
-			_003C_003E1__state = -2;
-		}
+            // 出撃確認ダイアログ（決定/OK）或其它 OK 弹窗在屏幕上时交给 AutoPlayer 原逻辑
+            if (find.Invoke(null, new object[] { "決定" }) != null) return;
+            if (find.Invoke(null, new object[] { "OK" }) != null) return;
 
-		private bool MoveNext()
-		{
-			//IL_0118: Unknown result type (might be due to invalid IL or missing references)
-			//IL_011d: Unknown result type (might be due to invalid IL or missing references)
-			//IL_0203: Unknown result type (might be due to invalid IL or missing references)
-			try
-			{
-				switch (_003C_003E1__state)
-				{
-				default:
-					return false;
-				case 0:
-					_003C_003E1__state = -1;
-					_003Croots_003E5__1 = new List<string>();
-					try
-					{
-						if (!string.IsNullOrEmpty(Paths.PluginPath))
-						{
-							_003Croots_003E5__1.Add(Paths.PluginPath);
-						}
-					}
-					catch
-					{
-					}
-					try
-					{
-						_003Casm_003E5__2 = FindAsm();
-						if (_003Casm_003E5__2 != (Assembly)null && !string.IsNullOrEmpty(_003Casm_003E5__2.Location))
-						{
-							_003Cp_003E5__3 = Path.GetDirectoryName(Path.GetDirectoryName(_003Casm_003E5__2.Location));
-							if (!string.IsNullOrEmpty(_003Cp_003E5__3) && !_003Croots_003E5__1.Contains(_003Cp_003E5__3))
-							{
-								_003Croots_003E5__1.Add(_003Cp_003E5__3);
-							}
-							_003Cp_003E5__3 = null;
-						}
-						_003Casm_003E5__2 = null;
-					}
-					catch
-					{
-					}
-					_003C_003Es__4 = _003Croots_003E5__1.GetEnumerator();
-					_003C_003E1__state = -3;
-					break;
-				case 1:
-					_003C_003E1__state = -3;
-					_003C_003E2__current = Path.Combine(new string[5] { _003Croot_003E5__5, "AbyssMod", "cache", "translations", "names" });
-					_003C_003E1__state = 2;
-					return true;
-				case 2:
-					_003C_003E1__state = -3;
-					_003Croot_003E5__5 = null;
-					break;
-				}
-				if (_003C_003Es__4.MoveNext())
-				{
-					_003Croot_003E5__5 = _003C_003Es__4.Current;
-					_003C_003E2__current = Path.Combine(new string[5] { _003Croot_003E5__5, "AbyssMod", "cache", "translations", "static" });
-					_003C_003E1__state = 1;
-					return true;
-				}
-				_003C_003Em__Finally1();
-				_003C_003Es__4 = default(Enumerator<string>);
-				return false;
-			}
-			catch
-			{
-				//try-fault
-				((System.IDisposable)this).Dispose();
-				throw;
-			}
-		}
+            // 出撃後の二次確認：階層スキップチケット使用確認（スキップ/レアスキップ/行わない）
+            // → 点「行わない」（不使用跳层券，正常从当前层开始）
+            object noBtn = find.Invoke(null, new object[] { "行わない" });
+            if (noBtn != null)
+            {
+                if (ClickButton(noBtn))
+                {
+                    _nextClickTicks = now + TimeSpan.TicksPerMillisecond * 3000;
+                    L?.LogInfo("[AbyssSniffFix] abyss entry auto-click: '行わない' (skip-ticket popup)");
+                }
+                return;
+            }
 
-		bool System.Collections.IEnumerator.MoveNext()
-		{
-			//ILSpy generated this explicit interface implementation from .override directive in MoveNext
-			return this.MoveNext();
-		}
+            // 三次確認：出撃確認ダイアログ（挑む/キャンセル）→ 点「挑む」
+            object takeBtn = find.Invoke(null, new object[] { "挑む" });
+            if (takeBtn != null)
+            {
+                if (ClickButton(takeBtn))
+                {
+                    // 挑む 之后游戏会发 /api/nether/start，等它完成并切到地图，期间别重复点
+                    _nextClickTicks = now + TimeSpan.TicksPerMillisecond * 5000;
+                    L?.LogInfo("[AbyssSniffFix] abyss entry auto-click: '挑む'");
+                }
+                return;
+            }
 
-		private void _003C_003Em__Finally1()
-		{
-			_003C_003E1__state = -1;
-			((System.IDisposable)_003C_003Es__4/*cast due to .constrained prefix*/).Dispose();
-		}
+            // 檢查點第三次確認：拠点に送るアイテム選択 → 点「送らない」（不送道具，继续推进）
+            object noSend = find.Invoke(null, new object[] { "送らない" });
+            if (noSend != null)
+            {
+                if (ClickButton(noSend))
+                {
+                    _nextClickTicks = now + TimeSpan.TicksPerMillisecond * 5000;
+                    L?.LogInfo("[AbyssSniffFix] abyss entry auto-click: '送らない' (checkpoint item-send)");
+                }
+                return;
+            }
 
-		[DebuggerHidden]
-		void System.Collections.IEnumerator.Reset()
-		{
-			//IL_0000: Unknown result type (might be due to invalid IL or missing references)
-			throw new NotSupportedException();
-		}
+            // 檢查點界面（每 10 層）：点「続行する」继续推进（随后会弹跳层券确认 → 行わない）
+            object contBtn = find.Invoke(null, new object[] { "続行する" });
+            if (contBtn != null)
+            {
+                if (ClickButton(contBtn))
+                {
+                    _nextClickTicks = now + TimeSpan.TicksPerMillisecond * 5000;
+                    L?.LogInfo("[AbyssSniffFix] abyss entry auto-click: '続行する' (checkpoint)");
+                }
+                return;
+            }
 
-		[DebuggerHidden]
-		System.Collections.Generic.IEnumerator<string> System.Collections.Generic.IEnumerable<string>.GetEnumerator()
-		{
-			if (_003C_003E1__state == -2 && _003C_003El__initialThreadId == Environment.CurrentManagedThreadId)
-			{
-				_003C_003E1__state = 0;
-				return this;
-			}
-			return new _003CTranslationDirs_003Ed__7(0);
-		}
+            // 已在深渊地图内（有 撤退 / 返回当前位置 按钮）→ 不要再点背后的 消耗/消費/出撃
+            if (find.Invoke(null, new object[] { "撤退" }) != null) return;
+            if (find.Invoke(null, new object[] { "返回当前位置" }) != null) return;
 
-		[DebuggerHidden]
-		System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
-		{
-			return (System.Collections.IEnumerator)((System.Collections.Generic.IEnumerable<string>)this).GetEnumerator();
-		}
-	}
+            object b = find.Invoke(null, new object[] { "出撃" });
+            string label = b != null ? "出撃" : null;
+            if (b == null)
+            {
+                bool isDifficulty = false;
+                var sht = ap.GetMethod("ScreenHasText", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static);
+                if (sht != null)
+                {
+                    try { isDifficulty = (bool)sht.Invoke(null, new object[] { new string[] { "難易度" } }); }
+                    catch { isDifficulty = false; }
+                }
+                if (isDifficulty)
+                {
+                    b = find.Invoke(null, new object[] { "确定" });
+                    if (b != null) label = "确定";
+                    if (b == null)
+                    {
+                        b = find.Invoke(null, new object[] { "確定" });
+                        if (b != null) label = "確定";
+                    }
+                }
+            }
+            if (b == null)
+            {
+                b = find.Invoke(null, new object[] { "消費" });
+                if (b != null) label = "消費";
+                if (b == null)
+                {
+                    b = find.Invoke(null, new object[] { "消耗" });
+                    if (b != null) label = "消耗";
+                }
+            }
+            if (b == null) return;
 
-	internal static ManualLogSource L;
+            if (label == "消費" || label == "消耗")
+            {
+                if (_runLimit <= 0)
+                {
+                    long nowT = DateTime.UtcNow.Ticks;
+                    if (nowT - _lastRunBlockLog > TimeSpan.TicksPerSecond * 10)
+                    {
+                        _lastRunBlockLog = nowT;
+                        L?.LogInfo("[AbyssSniffFix] 深淵刷取次數 remaining=0 — skip entering abyss");
+                    }
+                    return;
+                }
+            }
 
-	private static bool _hooked;
+            if (ClickButton(b))
+            {
+                _nextClickTicks = now + TimeSpan.TicksPerMillisecond * 5000;
+                L?.LogInfo("[AbyssSniffFix] abyss entry auto-click: '" + label + "'");
+            }
+        }
+        catch (Exception ex)
+        {
+            L?.LogWarning("[AbyssSniffFix] AfterScan: " + ex.Message);
+        }
+    }
 
-	public override void Load()
-	{
-		//IL_003a: Unknown result type (might be due to invalid IL or missing references)
-		//IL_003f: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0045: Expected O, but got Unknown
-		L = ((BasePlugin)this).Log;
-		try
-		{
-			Assembly val = FindAsm();
-			if (val != (Assembly)null)
-			{
-				Hook(val);
-			}
-			AppDomain currentDomain = AppDomain.CurrentDomain;
-			object obj = _003C_003EO._003C0_003E__OnAssemblyLoad;
-			if (obj == null)
-			{
-				AssemblyLoadEventHandler val2 = OnAssemblyLoad;
-				_003C_003EO._003C0_003E__OnAssemblyLoad = val2;
-				obj = (object)val2;
-			}
-			currentDomain.AssemblyLoad += (AssemblyLoadEventHandler)obj;
-			L.LogInfo((object)"[AbyssSniffFix] loaded");
-		}
-		catch (System.Exception ex)
-		{
-			L.LogError((object)("[AbyssSniffFix] Load failed: " + (object)ex));
-		}
-	}
+    private static bool ClickButton(object b)
+    {
+        var prop = b.GetType().GetProperty("onClick", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        if (prop == null) return false;
+        var ev = prop.GetValue(b);
+        if (ev == null) return false;
+        var inv = ev.GetType().GetMethod("Invoke", BindingFlags.Instance | BindingFlags.Public, null, Type.EmptyTypes, null);
+        if (inv == null) inv = ev.GetType().GetMethod("Invoke");
+        if (inv == null) return false;
+        inv.Invoke(ev, null);
+        return true;
+    }
 
-	private static Assembly FindAsm()
-	{
-		Assembly[] assemblies = AppDomain.CurrentDomain.GetAssemblies();
-		foreach (Assembly val in assemblies)
-		{
-			try
-			{
-				if (val.GetName().Name == "AbyssSniff")
-				{
-					return val;
-				}
-			}
-			catch
-			{
-			}
-		}
-		return null;
-	}
+    private static Type FindLoadedType(string fullName)
+    {
+        foreach (var a in AppDomain.CurrentDomain.GetAssemblies())
+        {
+            try { var ty = a.GetType(fullName, false); if (ty != null) return ty; } catch { }
+        }
+        return null;
+    }
 
-	private static void OnAssemblyLoad(object sender, AssemblyLoadEventArgs args)
-	{
-		try
-		{
-			if (args.LoadedAssembly.GetName().Name == "AbyssSniff")
-			{
-				Hook(args.LoadedAssembly);
-			}
-		}
-		catch (System.Exception ex)
-		{
-			ManualLogSource l = L;
-			if (l != null)
-			{
-				l.LogError((object)("[AbyssSniffFix] AssemblyLoad: " + (object)ex));
-			}
-		}
-	}
+    private static object GetMember(object obj, string name)
+    {
+        if (obj == null) return null;
+        try
+        {
+            var ty = obj.GetType();
+            var pr = ty.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (pr != null) return pr.GetValue(obj);
+            var fi = ty.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (fi != null) return fi.GetValue(obj);
+        }
+        catch { }
+        return null;
+    }
 
-	private static void Hook(Assembly asm)
-	{
-		//IL_004b: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0052: Expected O, but got Unknown
-		//IL_006c: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0079: Expected O, but got Unknown
-		System.Type type = asm.GetType("AbyssSniff.Reroll.NetherBuffPicker");
-		if (type == (System.Type)null)
-		{
-			return;
-		}
-		if (!_hooked)
-		{
-			MethodInfo method = type.GetMethod("LoadCatalog", (BindingFlags)56);
-			if (method != (MethodInfo)null)
-			{
-				Harmony val = new Harmony("AbyssSniffFix.translations");
-				val.Patch((MethodBase)(object)method, (HarmonyMethod)null, new HarmonyMethod(typeof(Plugin).GetMethod("AfterLoadCatalog", (BindingFlags)24)), (HarmonyMethod)null, (HarmonyMethod)null, (HarmonyMethod)null);
-				_hooked = true;
-				ManualLogSource l = L;
-				if (l != null)
-				{
-					l.LogInfo((object)"[AbyssSniffFix] LoadCatalog postfix installed");
-				}
-			}
-		}
-		AfterLoadCatalog();
-	}
+    // 读取 NetherResultViewModel.RewardThumbnailModels 统计 金色/红色 × 5阶/6阶 数量，写入 游戏根目录\深渊结算统计.txt
+    private static bool DoSettlementStats()
+    {
+        try
+        {
+            var asm = FindAsm();
+            if (asm == null) return false;
+            var subType = FindLoadedType("Project.NetherTop.Result.SubViewController");
+            if (subType == null) return false;
+            var hp = asm.GetType("AbyssSniff.Patches.HookProfiler");
+            MethodInfo sweep = null;
+            if (hp != null)
+            {
+                foreach (var m in hp.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static))
+                {
+                    if (m.Name == "Sweep") { sweep = m; break; }
+                }
+            }
+            if (sweep == null) return false;
+            var il2TypeCls = FindLoadedType("Il2CppInterop.Runtime.Il2CppType");
+            MethodInfo ofGeneric = null;
+            if (il2TypeCls != null)
+            {
+                foreach (var m in il2TypeCls.GetMethods(BindingFlags.Public | BindingFlags.Static))
+                {
+                    if (m.Name != "Of") continue;
+                    if (m.IsGenericMethodDefinition && m.GetParameters().Length == 0) ofGeneric = m;
+                }
+            }
+            if (ofGeneric == null) return false;
+            object iType = ofGeneric.MakeGenericMethod(subType).Invoke(null, null);
+            if (iType == null) return false;
+            object arr = sweep.Invoke(null, new object[] { iType });
+            if (arr == null) return false;
+            object vm = null;
+            int nSub = 0;
+            string firstType = "-";
+            var en = arr as IEnumerable;
+            if (en != null)
+            {
+                foreach (var svc in en)
+                {
+                    if (svc == null) continue;
+                    if (nSub == 0) { try { firstType = svc.GetType().FullName; } catch { } }
+                    nSub++;
+                    object casted = svc;
+                    try
+                    {
+                        var tc = svc.GetType().GetMethod("TryCast", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                        if (tc != null && tc.IsGenericMethodDefinition)
+                        {
+                            casted = tc.MakeGenericMethod(subType).Invoke(svc, null);
+                        }
+                    }
+                    catch { }
+                    if (casted == null) continue;
+                    vm = GetMember(casted, "_netherResultViewModel");
+                    if (vm != null) break;
+                }
+            }
+            if (vm == null)
+            {
+                long nowP = DateTime.UtcNow.Ticks;
+                if (nowP - _lastSettleProbeLog > TimeSpan.TicksPerSecond * 5)
+                {
+                    _lastSettleProbeLog = nowP;
+                    L?.LogInfo("[AbyssSniffFix] settlement probe: subvc=" + nSub + " firstType=" + firstType + " vm=false");
+                }
+                return false;
+            }
+            object models = GetMember(vm, "RewardThumbnailModels");
+            if (models == null) { L?.LogWarning("[AbyssSniffFix] settlement: RewardThumbnailModels null"); return false; }
+            int gold5 = 0, red5 = 0, gold6 = 0, red6 = 0, total = 0;
+            var detail = new StringBuilder();
+            var menum = models as IEnumerable;
+            if (menum != null)
+            {
+                foreach (var m in menum)
+                {
+                    if (m == null) continue;
+                    total++;
+                    var cm = GetMember(m, "ContentModel");
+                    if (cm == null) { detail.Append("?"); continue; }
+                    int rarity = -1;
+                    var rv = GetMember(cm, "ContentRarity");
+                    if (rv != null) { try { rarity = Convert.ToInt32(rv); } catch { } }
+                    int rank = -1;
+                    var eq = GetMember(cm, "EquipmentModel");
+                    if (eq != null)
+                    {
+                        var rk = GetMember(eq, "Rank");
+                        if (rk != null) { try { rank = Convert.ToInt32(rk); } catch { } }
+                    }
+                    int bagRarity = -1;
+                    var sn = GetMember(m, "SourceNetherItemRarity");
+                    if (sn != null)
+                    {
+                        try
+                        {
+                            var ptrProp = sn.GetType().GetProperty("Pointer", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                            if (ptrProp != null)
+                            {
+                                IntPtr objPtr = (IntPtr)ptrProp.GetValue(sn);
+                                if (objPtr != IntPtr.Zero)
+                                {
+                                    var il2cpp = FindLoadedType("Il2CppInterop.Runtime.IL2CPP");
+                                    var unbox = il2cpp == null ? null : il2cpp.GetMethod("il2cpp_object_unbox", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+                                    if (unbox != null)
+                                    {
+                                        IntPtr data = (IntPtr)unbox.Invoke(null, new object[] { objPtr });
+                                        if (data != IntPtr.Zero)
+                                        {
+                                            byte[] buf = new byte[16];
+                                            Marshal.Copy(data, buf, 0, 16);
+                                            bool has = buf[0] != 0;
+                                            if (has)
+                                            {
+                                                int v = BitConverter.ToInt32(buf, 4);
+                                                if (v < 0 || v > 5) { int v8 = BitConverter.ToInt32(buf, 8); if (v8 >= 0 && v8 <= 5) v = v8; }
+                                                if (v < 0 || v > 5) { int v0 = BitConverter.ToInt32(buf, 0); if (v0 >= 0 && v0 <= 5) v = v0; }
+                                                if (v >= 0 && v <= 5) bagRarity = v;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                    detail.Append(rarity + ":" + rank + "bag" + bagRarity + " ");
+                    bool gold = rarity == 3;
+                    bool red = rarity == 4;
+                    if (gold && rank == 5) gold5++;
+                    else if (red && rank == 5) red5++;
+                    else if (gold && rank == 6) gold6++;
+                    else if (red && rank == 6) red6++;
+                }
+            }
+            L?.LogInfo("[AbyssSniffFix] settlement items total=" + total + " detail=[" + detail.ToString().Trim() + "]");
+            string path = Path.Combine(Paths.PluginPath, "abyss.txt");
+            var sb = new StringBuilder();
+            if (!File.Exists(path) || new FileInfo(path).Length == 0) sb.AppendLine("深渊通过时间--金色 5阶数量  红色 5阶数量  金色 6阶数量  红色 6阶数量");
+            sb.AppendLine(DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "--" + gold5 + "  " + red5 + "  " + gold6 + "  " + red6);
+            File.AppendAllText(path, sb.ToString(), new UTF8Encoding(false));
+            L?.LogInfo("[AbyssSniffFix] settlement stats: 金5=" + gold5 + " 红5=" + red5 + " 金6=" + gold6 + " 红6=" + red6 + " -> " + path);
+            SaveRunState();
+            L?.LogInfo("[AbyssSniffFix] settlement stats done — 深淵刷取次數 remaining=" + _runLimit);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            L?.LogWarning("[AbyssSniffFix] settlement stats error: " + ex.Message);
+            return false;
+        }
+    }
 
-	public static void AfterLoadCatalog()
-	{
-		try
-		{
-			Assembly val = FindAsm();
-			if (val == (Assembly)null)
-			{
-				return;
-			}
-			System.Type type = val.GetType("AbyssSniff.Reroll.NetherBuffPicker");
-			if (type == (System.Type)null)
-			{
-				return;
-			}
-			FieldInfo field = type.GetField("_catByName", (BindingFlags)56);
-			FieldInfo field2 = type.GetField("_infoByName", (BindingFlags)56);
-			IDictionary val2 = (IDictionary)((field == (FieldInfo)null) ? null : /*isinst with value type is only supported in some contexts*/);
-			IDictionary val3 = (IDictionary)((field2 == (FieldInfo)null) ? null : /*isinst with value type is only supported in some contexts*/);
-			if (val2 == null || val3 == null)
-			{
-				return;
-			}
-			int num = 0;
-			System.Collections.Generic.IEnumerator<string> enumerator = TranslationDirs().GetEnumerator();
-			try
-			{
-				while (((System.Collections.IEnumerator)enumerator).MoveNext())
-				{
-					string current = enumerator.Current;
-					if (!Directory.Exists(current))
-					{
-						continue;
-					}
-					string[] files;
-					try
-					{
-						files = Directory.GetFiles(current, "zh_*.json");
-					}
-					catch
-					{
-						continue;
-					}
-					string[] array = files;
-					foreach (string text in array)
-					{
-						try
-						{
-							num += ApplyFile(text, val2, val3);
-						}
-						catch (System.Exception ex)
-						{
-							ManualLogSource l = L;
-							if (l != null)
-							{
-								l.LogWarning((object)("[AbyssSniffFix] skip " + Path.GetFileName(text) + ": " + ex.Message));
-							}
-						}
-					}
-				}
-			}
-			finally
-			{
-				((System.IDisposable)enumerator)?.Dispose();
-			}
-			ManualLogSource l2 = L;
-			if (l2 != null)
-			{
-				l2.LogInfo((object)("[AbyssSniffFix] translated name aliases added: " + num));
-			}
-		}
-		catch (System.Exception ex2)
-		{
-			ManualLogSource l3 = L;
-			if (l3 != null)
-			{
-				l3.LogError((object)("[AbyssSniffFix] aliases failed: " + (object)ex2));
-			}
-		}
-	}
+    public static void AfterLoadCatalog()
+    {
+        try
+        {
+            var asm = FindAsm();
+            if (asm == null) return;
+            var t = asm.GetType("AbyssSniff.Reroll.NetherBuffPicker");
+            if (t == null) return;
+            var catField = t.GetField("_catByName", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            var infoField = t.GetField("_infoByName", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+            var catDict = catField == null ? null : catField.GetValue(null) as IDictionary;
+            var infoDict = infoField == null ? null : infoField.GetValue(null) as IDictionary;
+            if (catDict == null || infoDict == null) return;
+            int added = 0;
+            foreach (var dir in TranslationDirs())
+            {
+                if (!Directory.Exists(dir)) continue;
+                string[] files;
+                try { files = Directory.GetFiles(dir, "zh_*.json"); }
+                catch { continue; }
+                foreach (var path in files)
+                {
+                    try { added += ApplyFile(path, catDict, infoDict); }
+                    catch (Exception ex) { L?.LogWarning("[AbyssSniffFix] skip " + Path.GetFileName(path) + ": " + ex.Message); }
+                }
+            }
+            L?.LogInfo("[AbyssSniffFix] translated name aliases added: " + added);
+        }
+        catch (Exception ex) { L?.LogError("[AbyssSniffFix] aliases failed: " + ex); }
+    }
 
-	[IteratorStateMachine(typeof(_003CTranslationDirs_003Ed__7))]
-	private static System.Collections.Generic.IEnumerable<string> TranslationDirs()
-	{
-		List<string> roots = new List<string>();
-		try
-		{
-			if (!string.IsNullOrEmpty(Paths.PluginPath))
-			{
-				roots.Add(Paths.PluginPath);
-			}
-		}
-		catch
-		{
-		}
-		try
-		{
-			Assembly asm = FindAsm();
-			if (asm != (Assembly)null && !string.IsNullOrEmpty(asm.Location))
-			{
-				string p = Path.GetDirectoryName(Path.GetDirectoryName(asm.Location));
-				if (!string.IsNullOrEmpty(p) && !roots.Contains(p))
-				{
-					roots.Add(p);
-				}
-			}
-		}
-		catch
-		{
-		}
-		Enumerator<string> enumerator = roots.GetEnumerator();
-		try
-		{
-			while (enumerator.MoveNext())
-			{
-				string root = enumerator.Current;
-				yield return Path.Combine(new string[5] { root, "AbyssMod", "cache", "translations", "static" });
-				yield return Path.Combine(new string[5] { root, "AbyssMod", "cache", "translations", "names" });
-			}
-		}
-		finally
-		{
-			((System.IDisposable)enumerator/*cast due to .constrained prefix*/).Dispose();
-		}
-	}
+    private static IEnumerable<string> TranslationDirs()
+    {
+        var roots = new List<string>();
+        try { if (!string.IsNullOrEmpty(Paths.PluginPath)) roots.Add(Paths.PluginPath); } catch { }
+        try
+        {
+            var asm = FindAsm();
+            if (asm != null && !string.IsNullOrEmpty(asm.Location))
+            {
+                var p = Path.GetDirectoryName(Path.GetDirectoryName(asm.Location));
+                if (!string.IsNullOrEmpty(p) && !roots.Contains(p)) roots.Add(p);
+            }
+        }
+        catch { }
+        foreach (var root in roots)
+        {
+            yield return Path.Combine(root, "AbyssMod", "cache", "translations", "static");
+            yield return Path.Combine(root, "AbyssMod", "cache", "translations", "names");
+        }
+    }
 
-	private unsafe static int ApplyFile(string path, IDictionary catDict, IDictionary infoDict)
-	{
-		//IL_0007: Unknown result type (might be due to invalid IL or missing references)
-		//IL_000e: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0014: Unknown result type (might be due to invalid IL or missing references)
-		//IL_001d: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0022: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0026: Unknown result type (might be due to invalid IL or missing references)
-		//IL_002c: Invalid comparison between Unknown and I4
-		//IL_0040: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0045: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0078: Unknown result type (might be due to invalid IL or missing references)
-		//IL_007e: Invalid comparison between Unknown and I4
-		//IL_0099: Unknown result type (might be due to invalid IL or missing references)
-		//IL_009e: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00a2: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00a7: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00b0: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00b5: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00cf: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00d4: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00d8: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00de: Invalid comparison between Unknown and I4
-		//IL_00e5: Unknown result type (might be due to invalid IL or missing references)
-		//IL_00ea: Unknown result type (might be due to invalid IL or missing references)
-		JsonDocument val = JsonDocument.Parse(ReadOnlyMemory<byte>.op_Implicit(File.ReadAllBytes(path)), default(JsonDocumentOptions));
-		try
-		{
-			JsonElement val2 = val.RootElement;
-			if ((int)((JsonElement)(ref val2)).ValueKind != 1)
-			{
-				return 0;
-			}
-			val2 = val.RootElement;
-			JsonElement val3 = default(JsonElement);
-			if (!((JsonElement)(ref val2)).TryGetProperty("m_nether_codes", ref val3))
-			{
-				return 0;
-			}
-			JsonElement val4 = default(JsonElement);
-			if (!((JsonElement)(ref val3)).TryGetProperty("name", ref val4) || (int)((JsonElement)(ref val4)).ValueKind != 1)
-			{
-				return 0;
-			}
-			int num = 0;
-			ObjectEnumerator val5 = ((JsonElement)(ref val4)).EnumerateObject();
-			ObjectEnumerator enumerator = ((ObjectEnumerator)(ref val5)).GetEnumerator();
-			try
-			{
-				while (((ObjectEnumerator)(ref enumerator)).MoveNext())
-				{
-					JsonProperty current = ((ObjectEnumerator)(ref enumerator)).Current;
-					string text = ((JsonProperty)(ref current)).Name?.Trim();
-					val2 = ((JsonProperty)(ref current)).Value;
-					object obj;
-					if ((int)((JsonElement)(ref val2)).ValueKind != 3)
-					{
-						obj = null;
-					}
-					else
-					{
-						val2 = ((JsonProperty)(ref current)).Value;
-						obj = ((JsonElement)(ref val2)).GetString()?.Trim();
-					}
-					string text2 = (string)obj;
-					if (!string.IsNullOrEmpty(text) && !string.IsNullOrEmpty(text2))
-					{
-						if (catDict.Contains((object)text) && !catDict.Contains((object)text2))
-						{
-							catDict[(object)text2] = catDict[(object)text];
-							num++;
-						}
-						if (infoDict.Contains((object)text) && !infoDict.Contains((object)text2))
-						{
-							infoDict[(object)text2] = infoDict[(object)text];
-						}
-					}
-				}
-			}
-			finally
-			{
-				((System.IDisposable)(*(ObjectEnumerator*)(&enumerator))/*cast due to .constrained prefix*/).Dispose();
-			}
-			return num;
-		}
-		finally
-		{
-			((System.IDisposable)val)?.Dispose();
-		}
-	}
+    private static int ApplyFile(string path, IDictionary catDict, IDictionary infoDict)
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        if (doc.RootElement.ValueKind != JsonValueKind.Object) return 0;
+        if (!doc.RootElement.TryGetProperty("m_nether_codes", out var codes)) return 0;
+        if (!codes.TryGetProperty("name", out var names) || names.ValueKind != JsonValueKind.Object) return 0;
+        int added = 0;
+        foreach (var kv in names.EnumerateObject())
+        {
+            string jp = kv.Name?.Trim();
+            string cn = kv.Value.ValueKind == JsonValueKind.String ? kv.Value.GetString()?.Trim() : null;
+            if (string.IsNullOrEmpty(jp) || string.IsNullOrEmpty(cn)) continue;
+            if (catDict.Contains(jp))
+            {
+                if (!catDict.Contains(cn)) { catDict[cn] = catDict[jp]; added++; }
+            }
+            if (infoDict.Contains(jp) && !infoDict.Contains(cn)) infoDict[cn] = infoDict[jp];
+        }
+        return added;
+    }
 }

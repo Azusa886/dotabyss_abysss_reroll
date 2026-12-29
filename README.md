@@ -4,7 +4,7 @@
 
 - 出了问题建议去找：龙娘、猫娘、大肥鱼
 - 支援：PC-X 版（已适配 2026-12-26 游戏更新：常规深渊 150 层 / 特殊深渊 30 层）
-- 当前版本：**v1.7**（基于原仓库 [DotGoodGirl114514/dotabyss-remaster](https://github.com/DotGoodGirl114514/dotabyss-remaster) 的 **v1.6.4** 修改；原版功能介绍、截图等请见原仓库）
+- 当前版本：**v1.8**（基于原仓库 [DotGoodGirl114514/dotabyss-remaster](https://github.com/DotGoodGirl114514/dotabyss-remaster) 的 **v1.6.4** 修改；原版功能介绍、截图等请见原仓库）
 
 ## 相较原版 v1.6.4 的改动
 
@@ -36,7 +36,7 @@
 | 91–150 常规 | 強敵/Boss（3,2） | 金≥2 或 紅≥1 | 50 |
 
 - 規則中的保留條件是 **OR**，任一項達標即保留該場；`reroll_attempt_cap=0` 表示無上限。
-- 同包附帶 `AbyssSniffFix` v1.0.0（Abyss Code 中文名別名注入）；v1.2.0 的滿杯跳過 / コード刷新 prefix 已回退，未部署。
+- 同包附帶 `AbyssSniffFix` v1.3.9：深淵入口自動交互（消耗/消費→確定→出撃→行わない→挑む）、檢查點三次確認（続行する→行わない→送らない）、結算畫面1自動點「確認後繼續」、結算畫面2全量統計寫入 `BepInEx/plugins/abyss.txt`、右上角面板「深淵刷取次數」(- / + 按鈕，進入結算畫面1 時 -1，0 次不再進深淵)。
 
 ## LV5 金／紅裝袋子 ID
 
@@ -58,7 +58,7 @@
 ## 仓库内容 / 安装
 
 - `你需要先下载https://github.com/DotGoodGirl114514/dotabyss-remaster的1.6.4版本再使用本项目的releases进行替换`.
-- `v1.7/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
+- `v1.8/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
 - `src/AbyssSniff/`：stage14 反编译 C# 源码（含 `AbyssSniff.csproj`，仅为参考工程，编译需自行提供 BepInEx/Project/Il2CppInterop 等引用）。
 - `src/AbyssSniffFix/`：AbyssSniffFix v1.0.0 反编译源码。
 - `tools/patches/`：`patch_stage5..14.ps1` IL 补丁脚本（Mono.Cecil）。

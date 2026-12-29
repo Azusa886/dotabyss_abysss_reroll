@@ -112,7 +112,9 @@
   "nether_auto_next": true,
   "force_chain_allow_names": [
     "情熱のマナクリスタル",
-    "衝撃のマナクリスタル"
+    "衝撃のマナクリスタル",
+    "热情能量水晶",
+    "冲击能量水晶"
   ],
   "nether_rules": [
     {
@@ -160,12 +162,12 @@
       "pass_content_ids": [
         110001
       ],
-      "reroll_attempt_cap": 40,
+      "reroll_attempt_cap": 20,
       "equip_content_type": 31,
       "nether_type": 1
     },
     {
-      "comment": "41-90 普通戰鬥: 金/紅/鑑定石/滿100場",
+      "comment": "41-90 普通戰鬥: 金/紅/鑑定石/滿20場",
       "floor_min": 41,
       "floor_max": 90,
       "floor_types": [
@@ -176,29 +178,29 @@
       "pass_content_ids": [
         110001
       ],
-      "reroll_attempt_cap": 100,
+      "reroll_attempt_cap": 20,
       "equip_content_type": 31,
       "nether_type": 1
     },
     {
-      "comment": "41-90 強敵/Boss: 雙金/單紅/鑑定石",
+      "comment": "41-90 強敵/Boss: 單金/單紅/鑑定石",
       "floor_min": 41,
       "floor_max": 90,
       "floor_types": [
         3,
         2
       ],
-      "pass_gold_count": 2,
+      "pass_gold_count": 1,
       "pass_red_count": 1,
       "pass_content_ids": [
         110001
       ],
-      "reroll_attempt_cap": 0,
+      "reroll_attempt_cap": 20,
       "equip_content_type": 31,
       "nether_type": 1
     },
     {
-      "comment": "91-150 普通戰鬥: 1個SSR(金)武器 或 LE(紅)武器 → 結束；上限50次",
+      "comment": "91-150 普通戰鬥: 1個SSR(金)武器 或 LE(紅)武器 → 結束；上限20次",
       "floor_min": 91,
       "floor_max": 150,
       "floor_types": [
@@ -207,23 +209,23 @@
       "pass_gold_count": 1,
       "pass_red_count": 1,
       "pass_content_ids": [],
-      "reroll_attempt_cap": 50,
+      "reroll_attempt_cap": 20,
       "equip_content_type": 31,
       "pass_requirements": [],
       "nether_type": 1
     },
     {
-      "comment": "91-150 強敵/Boss: 2個SSR(金)武器 或 LE(紅)武器 → 結束；上限50次",
+      "comment": "91-150 強敵/Boss: 1個SSR(金)武器 或 LE(紅)武器 → 結束；上限20次",
       "floor_min": 91,
       "floor_max": 150,
       "floor_types": [
         3,
         2
       ],
-      "pass_gold_count": 2,
+      "pass_gold_count": 1,
       "pass_red_count": 1,
       "pass_content_ids": [],
-      "reroll_attempt_cap": 50,
+      "reroll_attempt_cap": 20,
       "equip_content_type": 31,
       "pass_requirements": [],
       "nether_type": 1
