@@ -57,6 +57,7 @@
 
 ## 仓库内容 / 安装
 
+- `你需要先下载https://github.com/DotGoodGirl114514/dotabyss-remaster的1.6.4版本再使用本项目的releases进行替换`.
 - `v1.7/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
 - `src/AbyssSniff/`：stage14 反编译 C# 源码（含 `AbyssSniff.csproj`，仅为参考工程，编译需自行提供 BepInEx/Project/Il2CppInterop 等引用）。
 - `src/AbyssSniffFix/`：AbyssSniffFix v1.0.0 反编译源码。
