@@ -38,7 +38,7 @@ public static class NetherFloorAutoSelector
 
 	public static bool ShouldHoldConfirm()
 	{
-		if (_gaveUp || _screenSince < 0f)
+		if (!RerollToggles.Master || _gaveUp || _screenSince < 0f)
 		{
 			return false;
 		}
@@ -50,6 +50,19 @@ public static class NetherFloorAutoSelector
 	{
 		try
 		{
+			if (!RerollToggles.Master)
+			{
+				if (_screenSince >= 0f)
+				{
+					_screenSince = -1f;
+					_done = false;
+					_gaveUp = false;
+					_confirmClicked = false;
+					_attempts = 0;
+					_loggedScreen = false;
+				}
+				return;
+			}
 			SubViewController subViewController = FindScreen();
 			if (subViewController == null)
 			{
