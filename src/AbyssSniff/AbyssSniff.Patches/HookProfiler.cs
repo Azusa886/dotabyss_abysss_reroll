@@ -3,9 +3,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
-using Il2CppSystem;
 using Il2CppSystem.Reflection;
 using UnityEngine;
+
+using Object = UnityEngine.Object;
 
 namespace AbyssSniff.Patches;
 
@@ -83,14 +84,14 @@ public static class HookProfiler
 		}
 	}
 
-	public static Il2CppReferenceArray<Object> Sweep(Type t)
+	public static Il2CppReferenceArray<UnityEngine.Object> Sweep(Il2CppSystem.Type t)
 	{
 		if (!Enabled)
 		{
-			return Object.FindObjectsByType(t, (FindObjectsInactive)1, (FindObjectsSortMode)0);
+			return UnityEngine.Object.FindObjectsByType(t, (FindObjectsInactive)1, (FindObjectsSortMode)0);
 		}
 		long timestamp = Stopwatch.GetTimestamp();
-		Il2CppReferenceArray<Object> val = Object.FindObjectsByType(t, (FindObjectsInactive)1, (FindObjectsSortMode)0);
+		Il2CppReferenceArray<UnityEngine.Object> val = UnityEngine.Object.FindObjectsByType(t, (FindObjectsInactive)1, (FindObjectsSortMode)0);
 		long num = Stopwatch.GetTimestamp() - timestamp;
 		int num2 = 0;
 		try
@@ -114,11 +115,11 @@ public static class HookProfiler
 		return val;
 	}
 
-	private static P SlotOf(Type t)
+	private static P SlotOf(Il2CppSystem.Type t)
 	{
 		try
 		{
-			switch ((t != null) ? ((MemberInfo)t).Name : null)
+			switch ((t != null) ? t.Name : null)
 			{
 			case "Button":
 				return P.SweepButton;

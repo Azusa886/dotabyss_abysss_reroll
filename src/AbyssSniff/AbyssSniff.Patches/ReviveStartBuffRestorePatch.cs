@@ -33,7 +33,7 @@ public static class ReviveStartBuffRestorePatch
 
 	private static readonly object Sync = new object();
 
-	private static readonly Dictionary<IntPtr, List<ReplayEntry>> ReplaysByTarget = new Dictionary<IntPtr, List<ReplayEntry>>();
+	private static readonly System.Collections.Generic.Dictionary<IntPtr, System.Collections.Generic.List<ReplayEntry>> ReplaysByTarget = new System.Collections.Generic.Dictionary<IntPtr, System.Collections.Generic.List<ReplayEntry>>();
 
 	private static MethodInfo _executeBuff;
 
@@ -134,7 +134,7 @@ public static class ReviveStartBuffRestorePatch
 			{
 				if (!ReplaysByTarget.TryGetValue(intPtr, out var value))
 				{
-					value = new List<ReplayEntry>();
+					value = new System.Collections.Generic.List<ReplayEntry>();
 					ReplaysByTarget[intPtr] = value;
 				}
 				int num = value.FindIndex((ReplayEntry candidate) => candidate.AbilityPointer == abilityPointer);
@@ -177,7 +177,7 @@ public static class ReviveStartBuffRestorePatch
 		{
 			return;
 		}
-		List<ReplayEntry> list;
+		System.Collections.Generic.List<ReplayEntry> list;
 		lock (Sync)
 		{
 			if (!ReplaysByTarget.TryGetValue(intPtr, out var value) || value.Count == 0)
@@ -247,7 +247,7 @@ public static class ReviveStartBuffRestorePatch
 			IntPtr[] array = ReplaysByTarget.Keys.ToArray();
 			foreach (IntPtr key in array)
 			{
-				List<ReplayEntry> list = ReplaysByTarget[key];
+				System.Collections.Generic.List<ReplayEntry> list = ReplaysByTarget[key];
 				list.RemoveAll((ReplayEntry entry) => entry.OwnerPointer == registerPointer);
 				if (list.Count == 0)
 				{
@@ -259,7 +259,7 @@ public static class ReviveStartBuffRestorePatch
 
 	private static string DescribeDirectStartTrigger(AbilityBuffApply ability)
 	{
-		List<BattleTriggerBase> val = ((ability != null) ? ((AbilityBase)ability).ActivateTriggers : null);
+		Il2CppSystem.Collections.Generic.List<BattleTriggerBase> val = ((ability != null) ? ((AbilityBase)ability).ActivateTriggers : null);
 		if (val == null)
 		{
 			return null;

@@ -28,11 +28,11 @@ public static class LaveriaKillProbePatch
 
 	private static readonly object Sync = new object();
 
-	private static readonly Dictionary<IntPtr, TriggerObservation> ObservedTriggers = new Dictionary<IntPtr, TriggerObservation>();
+	private static readonly System.Collections.Generic.Dictionary<IntPtr, TriggerObservation> ObservedTriggers = new System.Collections.Generic.Dictionary<IntPtr, TriggerObservation>();
 
-	private static readonly HashSet<IntPtr> TargetTriggers = new HashSet<IntPtr>();
+	private static readonly System.Collections.Generic.HashSet<IntPtr> TargetTriggers = new System.Collections.Generic.HashSet<IntPtr>();
 
-	private static readonly Dictionary<Type, MethodInfo> NameGetters = new Dictionary<Type, MethodInfo>();
+	private static readonly System.Collections.Generic.Dictionary<Type, MethodInfo> NameGetters = new System.Collections.Generic.Dictionary<Type, MethodInfo>();
 
 	private static Harmony _harmony;
 
@@ -68,7 +68,7 @@ public static class LaveriaKillProbePatch
 			MethodInfo methodInfo2 = AccessTools.GetDeclaredMethods(typeof(BattleTriggerDeadEnemy)).FirstOrDefault((MethodInfo m) => m.Name.Contains("Initialize_b__2_0", StringComparison.Ordinal));
 			MethodInfo methodInfo3 = AccessTools.GetDeclaredMethods(typeof(BattleTriggerDeadEnemy)).FirstOrDefault((MethodInfo m) => m.Name == "CheckComplete" && m.GetParameters().Length == 1);
 			MethodInfo methodInfo4 = AccessTools.GetDeclaredMethods(typeof(BattleTriggerDeadEnemy)).FirstOrDefault((MethodInfo m) => m.Name == "Complete" && m.GetParameters().Length == 0);
-			List<MethodInfo> list = (from m in AccessTools.GetDeclaredMethods(typeof(AbilityController))
+			System.Collections.Generic.List<MethodInfo> list = (from m in AccessTools.GetDeclaredMethods(typeof(AbilityController))
 				where m.Name == "AddAbility" && m.ReturnType == typeof(AbilityBase)
 				select m).ToList();
 			if (_characterStatusType == null || methodInfo == null || methodInfo2 == null || methodInfo3 == null || methodInfo4 == null || list.Count == 0)
@@ -141,8 +141,8 @@ public static class LaveriaKillProbePatch
 			long abilityEffectId = __result.AbilityEffectId;
 			string text = RegisterName(((__instance != null) ? __instance._register : null) ?? __result._register);
 			bool flag = text == "ラヴェリア" && abilityEffectId == 10043;
-			List<string> list = new List<string>();
-			List<BattleTriggerBase> activateTriggers = __result.ActivateTriggers;
+			System.Collections.Generic.List<string> list = new System.Collections.Generic.List<string>();
+			Il2CppSystem.Collections.Generic.List<BattleTriggerBase> activateTriggers = __result.ActivateTriggers;
 			if (activateTriggers != null)
 			{
 				for (int i = 0; i < activateTriggers.Count; i++)
@@ -185,7 +185,7 @@ public static class LaveriaKillProbePatch
 		}
 	}
 
-	private static void Pre_DeadUnitCallback(BattleTriggerDeadEnemy __instance, DeadUnit deadUnit, out bool __state)
+	private static void Pre_DeadUnitCallback(BattleTriggerDeadEnemy __instance, Project.Ingame.IngamePubSub.DeadUnit deadUnit, out bool __state)
 	{
 		__state = ReadComplete(__instance);
 		if (IsTarget(__instance))
@@ -194,7 +194,7 @@ public static class LaveriaKillProbePatch
 		}
 	}
 
-	private static void Post_DeadUnitCallback(BattleTriggerDeadEnemy __instance, DeadUnit deadUnit, bool __state)
+	private static void Post_DeadUnitCallback(BattleTriggerDeadEnemy __instance, Project.Ingame.IngamePubSub.DeadUnit deadUnit, bool __state)
 	{
 		if (IsTarget(__instance))
 		{

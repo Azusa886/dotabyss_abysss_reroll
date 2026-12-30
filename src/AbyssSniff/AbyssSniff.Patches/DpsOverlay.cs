@@ -165,7 +165,7 @@ public static class DpsOverlay
 				float num3 = (float)(2 + ((char2.Boss > 0) ? 1 : 0) + ((char2.Chara > 0) ? 1 : 0) + ((char2.Pursuit > 0) ? 1 : 0) + ((char2.Summon > 0) ? 1 : 0) + ((char2.Normal > 0) ? 1 : 0) + ((char2.SkillD > 0) ? 1 : 0) + ((char2.Chain > 0) ? 1 : 0) + ((char2.Special > 0) ? 1 : 0) + ((char2.Continuation > 0) ? 1 : 0) + ((char2.Other > 0) ? 1 : 0)) * 16f;
 				float num4 = Mathf.Max(56f, num3) + 10f;
 				DrawPanelBg(8f, num2, 350f, num4);
-				((Rect)(ref val))._002Ector(14f, num2 + 5f, 56f, 56f);
+				val = new Rect(14f, num2 + 5f, 56f, 56f);
 				if (!DrawIcon(char2, val))
 				{
 					GUI.Label(val, char2.Name, _stName);

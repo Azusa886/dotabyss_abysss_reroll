@@ -9,6 +9,8 @@ using Project.Ingame;
 using Project.Ingame.AI.BehaviorTree.Common;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Patches;
 
 public static class CrossZAttackPatch
@@ -103,7 +105,7 @@ public static class CrossZAttackPatch
 		return result;
 	}
 
-	private static void EnterHitSelection(SelectionData selectionData, out bool __state)
+	private static void EnterHitSelection(SkillEffectHitTarget.SelectionData selectionData, out bool __state)
 	{
 		__state = _playerHitSelection;
 		_playerHitSelection = selectionData != null && !selectionData.isOwnerEnemy && IsPlayer(selectionData.ownerRegister);

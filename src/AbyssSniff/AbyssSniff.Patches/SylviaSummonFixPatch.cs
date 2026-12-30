@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes;
-using Il2CppSystem;
 using Il2CppSystem.Collections.Generic;
 using Project.Ingame;
 using Project.Ingame.AI;
@@ -15,6 +14,8 @@ using Project.Ingame.AI.Fsm.AdventurerState.SkillSequences;
 using Project.Ingame.Servant.Components;
 using Project.Ingame.Skills;
 using UnityEngine;
+
+using Object = UnityEngine.Object;
 
 namespace AbyssSniff.Patches;
 
@@ -34,9 +35,9 @@ public static class SylviaSummonFixPatch
 
 	private static readonly object Sync = new object();
 
-	private static readonly HashSet<IntPtr> TargetControllerPointers = new HashSet<IntPtr>();
+	private static readonly System.Collections.Generic.HashSet<IntPtr> TargetControllerPointers = new System.Collections.Generic.HashSet<IntPtr>();
 
-	private static readonly HashSet<IntPtr> TargetRegisterPointers = new HashSet<IntPtr>();
+	private static readonly System.Collections.Generic.HashSet<IntPtr> TargetRegisterPointers = new System.Collections.Generic.HashSet<IntPtr>();
 
 	public static void Initialize()
 	{
@@ -116,7 +117,7 @@ public static class SylviaSummonFixPatch
 			{
 				return;
 			}
-			List<IComponentRegister<IUnitRegister>> mirrorSummonUnits = __instance.MirrorSummonUnits;
+			Il2CppSystem.Collections.Generic.List<IComponentRegister<IUnitRegister>> mirrorSummonUnits = __instance.MirrorSummonUnits;
 			if (mirrorSummonUnits == null || mirrorSummonUnits.Count < maxSummonCount)
 			{
 				return;
@@ -139,7 +140,7 @@ public static class SylviaSummonFixPatch
 					TargetRegisterPointers.Add(NativePointer(val));
 				}
 				val2.SetSkillType((ActionSkillType)10);
-				ValueTuple<int, int> val4 = new ValueTuple<int, int>(0, 5);
+				Il2CppSystem.ValueTuple<int, int> val4 = new Il2CppSystem.ValueTuple<int, int>(0, 5);
 				bool value3 = ((FsmStateController)val3).RequestToNextState(val4, (FsmStateOrder)10);
 				Plugin.WarnBoth($"[SylviaFix] MIRROR_ACTION owner={text} index={i} before={value} wasExecuting={value2} skill={val2.CurrentSkillType} requestAccepted={value3}");
 			}
@@ -245,7 +246,7 @@ public static class SylviaSummonFixPatch
 				return "components=unreadable";
 			}
 			int num = (int)methodInfo.Invoke(obj, null);
-			List<string> list = new List<string>();
+			System.Collections.Generic.List<string> list = new System.Collections.Generic.List<string>();
 			for (int i = 0; i < num; i++)
 			{
 				object component = methodInfo2.Invoke(obj, new object[1] { i });

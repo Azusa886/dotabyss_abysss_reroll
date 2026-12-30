@@ -1,6 +1,8 @@
 using System;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Reroll;
 
 public static class RerollPanel
@@ -136,10 +138,10 @@ public static class RerollPanel
 			{
 				bool flag = RerollToggles.Get(kind);
 				bool flag2 = !master && kind != RerollToggles.Kind.Master && kind != RerollToggles.Kind.CodePurpleFirst && kind != RerollToggles.Kind.ForceChain;
-				((Rect)(ref val2))._002Ector(num6, num5, num7, 22f);
+				val2 = new Rect(num6, num5, num7, 22f);
 				DrawRect(val2, (!flag) ? (flag2 ? ColOffDim : ColOff) : (flag2 ? ColOnDim : ColOn));
-				GUI.Label(new Rect(((Rect)(ref val2)).x + 6f, ((Rect)(ref val2)).y, ((Rect)(ref val2)).width - 46f, ((Rect)(ref val2)).height), RerollToggles.Label(kind), _stName);
-				GUI.Label(new Rect(((Rect)(ref val2)).x + ((Rect)(ref val2)).width - 42f, ((Rect)(ref val2)).y, 36f, ((Rect)(ref val2)).height), flag ? "ON" : "OFF", _stState);
+				GUI.Label(new Rect(val2.x + 6f, val2.y, val2.width - 46f, val2.height), RerollToggles.Label(kind), _stName);
+				GUI.Label(new Rect(val2.x + val2.width - 42f, val2.y, 36f, val2.height), flag ? "ON" : "OFF", _stState);
 				if (GUI.Button(val2, "", _stHit))
 				{
 					RerollToggles.Toggle(kind);
@@ -173,9 +175,9 @@ public static class RerollPanel
 		//IL_03d0: Unknown result type (might be due to invalid IL or missing references)
 		bool panelOpen = ExplorationFilter.PanelOpen;
 		Rect val = default(Rect);
-		((Rect)(ref val))._002Ector(x, ry, w, 17f);
+		val = new Rect(x, ry, w, 17f);
 		DrawRect(val, ColSecBg);
-		GUI.Label(new Rect(((Rect)(ref val)).x + 4f, ((Rect)(ref val)).y, ((Rect)(ref val)).width - 8f, ((Rect)(ref val)).height), (panelOpen ? "▼ " : "▶ ") + "探索掉落篩選", _stSec);
+		GUI.Label(new Rect(val.x + 4f, val.y, val.width - 8f, val.height), (panelOpen ? "▼ " : "▶ ") + "探索掉落篩選", _stSec);
 		if (GUI.Button(val, "", _stHit))
 		{
 			ExplorationFilter.TogglePanel();

@@ -110,13 +110,13 @@ public static class SylviaSummonProbePatch
 		Log("EFFECT path=Mirror " + DescribeParameter(parameter), force: true);
 	}
 
-	private static void Pre_SummonServant(SummonContainer __instance, int maxSummonCount, float parameterRatio, DeathType deathType, float lifeTime)
+	private static void Pre_SummonServant(SummonContainer __instance, int maxSummonCount, float parameterRatio, SummonLifeController.DeathType deathType, float lifeTime)
 	{
 		//IL_0075: Unknown result type (might be due to invalid IL or missing references)
 		Log($"SUMMON_CALL path=Servant existing={SafeCount((__instance != null) ? __instance.ServantSummonUnits : null)} max={maxSummonCount} ratio={parameterRatio:0.###} death={deathType} life={lifeTime:0.###}", force: true);
 	}
 
-	private static void Pre_SummonMirror(SummonContainer __instance, int maxSummonCount, float parameterRatio, DeathType deathType, float lifeTime)
+	private static void Pre_SummonMirror(SummonContainer __instance, int maxSummonCount, float parameterRatio, SummonLifeController.DeathType deathType, float lifeTime)
 	{
 		//IL_0075: Unknown result type (might be due to invalid IL or missing references)
 		Log($"SUMMON_CALL path=Mirror existing={SafeCount((__instance != null) ? __instance.MirrorSummonUnits : null)} max={maxSummonCount} ratio={parameterRatio:0.###} death={deathType} life={lifeTime:0.###}", force: true);

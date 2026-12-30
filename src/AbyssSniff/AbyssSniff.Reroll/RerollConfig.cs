@@ -195,7 +195,7 @@ public class RerollConfig
 			File.WriteAllText(text, contents);
 			ManualLogSource log = Plugin.Log;
 			bool flag = default(bool);
-			BepInExInfoLogInterpolatedStringHandler val = new BepInExInfoLogInterpolatedStringHandler(36, 1, ref flag);
+			BepInExInfoLogInterpolatedStringHandler val = new BepInExInfoLogInterpolatedStringHandler(36, 1, out flag);
 			if (flag)
 			{
 				((BepInExLogInterpolatedStringHandler)val).AppendLiteral("[Reroll] Default config created at: ");

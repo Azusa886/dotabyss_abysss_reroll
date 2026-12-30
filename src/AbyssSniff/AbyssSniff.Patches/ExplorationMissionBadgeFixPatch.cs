@@ -13,6 +13,10 @@ using Project.Master.NoaMessagePack;
 using Project.MissionPopup;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
+using ButtonWithBadge = Project.Home.ButtonView.ButtonWithBadge;
+
 namespace AbyssSniff.Patches;
 
 public static class ExplorationMissionBadgeFixPatch
@@ -21,13 +25,13 @@ public static class ExplorationMissionBadgeFixPatch
 
 	private static Harmony _harmony;
 
-	private static SubViewController _view;
+	private static Project.IdleExploration.Top.SubViewController _view;
 
 	private static IntPtr _viewPointer;
 
 	private static EncounterQuestMissionPopupDataService _service;
 
-	private static Awaiter<MissionPopupModel> _awaiter;
+	private static Cysharp.Threading.Tasks.UniTask<MissionPopupModel>.Awaiter _awaiter;
 
 	private static long _missionTermId;
 
@@ -75,8 +79,8 @@ public static class ExplorationMissionBadgeFixPatch
 		//IL_034b: Expected O, but got Unknown
 		try
 		{
-			MethodInfo methodInfo = AccessTools.Method(typeof(SubViewController), "OnEnable", (Type[])null, (Type[])null);
-			MethodInfo methodInfo2 = AccessTools.Method(typeof(SubViewController), "OnUpdate", (Type[])null, (Type[])null);
+			MethodInfo methodInfo = AccessTools.Method(typeof(Project.IdleExploration.Top.SubViewController), "OnEnable", (Type[])null, (Type[])null);
+			MethodInfo methodInfo2 = AccessTools.Method(typeof(Project.IdleExploration.Top.SubViewController), "OnUpdate", (Type[])null, (Type[])null);
 			MethodInfo methodInfo3 = AccessTools.Method(typeof(ButtonView), "Initialize", (Type[])null, (Type[])null);
 			MethodInfo methodInfo4 = AccessTools.Method(typeof(ButtonView), "UpdateView", (Type[])null, (Type[])null);
 			MethodInfo methodInfo5 = AccessTools.Method(typeof(MissionPopupController), "CreateEncounterQuestMissionPopupController", (Type[])null, (Type[])null);
@@ -210,7 +214,7 @@ public static class ExplorationMissionBadgeFixPatch
 		}
 	}
 
-	private static void Post_OnEnable(SubViewController __instance)
+	private static void Post_OnEnable(Project.IdleExploration.Top.SubViewController __instance)
 	{
 		try
 		{
@@ -227,7 +231,7 @@ public static class ExplorationMissionBadgeFixPatch
 		}
 	}
 
-	private static void Post_OnUpdate(SubViewController __instance)
+	private static void Post_OnUpdate(Project.IdleExploration.Top.SubViewController __instance)
 	{
 		try
 		{
@@ -283,7 +287,7 @@ public static class ExplorationMissionBadgeFixPatch
 		Plugin.LogBoth($"[MissionBadgeFix] checking mission term={missionTermId} for unreceived rewards.");
 	}
 
-	private static void CompletePendingRequest(SubViewController view)
+	private static void CompletePendingRequest(Project.IdleExploration.Top.SubViewController view)
 	{
 		if (_awaiter != null && _awaiter.IsCompleted)
 		{
@@ -334,7 +338,7 @@ public static class ExplorationMissionBadgeFixPatch
 		return num;
 	}
 
-	private static void ApplyBadge(SubViewController view, bool active)
+	private static void ApplyBadge(Project.IdleExploration.Top.SubViewController view, bool active)
 	{
 		GameObject val = ResolveMissionBadge(view);
 		if ((Object)(object)val != (Object)null && val.activeSelf != active)
@@ -343,7 +347,7 @@ public static class ExplorationMissionBadgeFixPatch
 		}
 	}
 
-	private static GameObject ResolveMissionBadge(SubViewController view)
+	private static GameObject ResolveMissionBadge(Project.IdleExploration.Top.SubViewController view)
 	{
 		//IL_0161: Unknown result type (might be due to invalid IL or missing references)
 		//IL_00f0: Unknown result type (might be due to invalid IL or missing references)
@@ -416,7 +420,7 @@ public static class ExplorationMissionBadgeFixPatch
 		return text;
 	}
 
-	private static void Reset(SubViewController view)
+	private static void Reset(Project.IdleExploration.Top.SubViewController view)
 	{
 		if (_ownsMissionBadge && (Object)(object)_missionBadgeObject != (Object)null)
 		{

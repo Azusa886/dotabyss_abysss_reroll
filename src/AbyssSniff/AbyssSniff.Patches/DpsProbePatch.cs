@@ -8,6 +8,8 @@ using System.Text;
 using HarmonyLib;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Patches;
 
 public static class DpsProbePatch
@@ -920,8 +922,8 @@ public static class DpsProbePatch
 			val = RenderTexture.GetTemporary(((Texture)texture).width, ((Texture)texture).height, 0, (RenderTextureFormat)0);
 			Graphics.Blit((Texture)(object)texture, val);
 			RenderTexture.active = val;
-			Texture2D val2 = new Texture2D((int)((Rect)(ref textureRect)).width, (int)((Rect)(ref textureRect)).height, (TextureFormat)4, false);
-			val2.ReadPixels(new Rect(((Rect)(ref textureRect)).x, ((Rect)(ref textureRect)).y, ((Rect)(ref textureRect)).width, ((Rect)(ref textureRect)).height), 0, 0);
+			Texture2D val2 = new Texture2D((int)textureRect.width, (int)textureRect.height, (TextureFormat)4, false);
+			val2.ReadPixels(new Rect(textureRect.x, textureRect.y, textureRect.width, textureRect.height), 0, 0);
 			val2.Apply();
 			((Object)val2).hideFlags = (HideFlags)61;
 			return val2;

@@ -2,6 +2,8 @@ using System;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Reroll;
 
 public sealed class NetherOverlay : MonoBehaviour

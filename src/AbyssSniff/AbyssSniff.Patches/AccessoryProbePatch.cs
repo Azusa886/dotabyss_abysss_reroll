@@ -102,7 +102,7 @@ public static class AccessoryProbePatch
 				try
 				{
 					ManualLogSource log = Plugin.Log;
-					BepInExWarningLogInterpolatedStringHandler val = new BepInExWarningLogInterpolatedStringHandler(55, 1, ref flag2);
+					BepInExWarningLogInterpolatedStringHandler val = new BepInExWarningLogInterpolatedStringHandler(55, 1, out flag2);
 					if (flag2)
 					{
 						((BepInExLogInterpolatedStringHandler)val).AppendLiteral("[AccessoryProbe] 未安裝（控制檔 ");
@@ -120,7 +120,7 @@ public static class AccessoryProbePatch
 			try
 			{
 				ManualLogSource log2 = Plugin.Log;
-				BepInExWarningLogInterpolatedStringHandler val = new BepInExWarningLogInterpolatedStringHandler(66, 1, ref flag2);
+				BepInExWarningLogInterpolatedStringHandler val = new BepInExWarningLogInterpolatedStringHandler(66, 1, out flag2);
 				if (flag2)
 				{
 					((BepInExLogInterpolatedStringHandler)val).AppendLiteral("[AccessoryProbe] 控制檔 ");
@@ -191,7 +191,7 @@ public static class AccessoryProbePatch
 			{
 				ManualLogSource log = Plugin.Log;
 				bool flag = default(bool);
-				BepInExWarningLogInterpolatedStringHandler val = new BepInExWarningLogInterpolatedStringHandler(52, 5, ref flag);
+				BepInExWarningLogInterpolatedStringHandler val = new BepInExWarningLogInterpolatedStringHandler(52, 5, out flag);
 				if (flag)
 				{
 					((BepInExLogInterpolatedStringHandler)val).AppendLiteral("[AccessoryProbe] ");

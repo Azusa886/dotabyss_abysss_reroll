@@ -13,6 +13,8 @@ using Project.Ingame.AI.Fsm.SupporterState;
 using Project.Ingame.DefensiveUnit.Components;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Patches;
 
 public static class AutoDefensiveTowerPatch
@@ -93,8 +95,8 @@ public static class AutoDefensiveTowerPatch
 			MethodInfo methodInfo12 = AccessTools.Method(typeof(DefensiveUnitAISupporterRideLogic), "GetFreeSupporter", (Type[])null, (Type[])null);
 			MethodInfo methodInfo13 = AccessTools.Method(typeof(SupporterAI), "RequestToNextState", new Type[3]
 			{
-				typeof(CommonState),
-				typeof(CommonState),
+				typeof(SupporterAI.CommonState),
+				typeof(SupporterAI.CommonState),
 				typeof(FsmStateOrder)
 			}, (Type[])null);
 			if (methodInfo == null || methodInfo2 == null || methodInfo3 == null || methodInfo4 == null || methodInfo5 == null || methodInfo6 == null || methodInfo7 == null || methodInfo8 == null || methodInfo9 == null)
@@ -223,14 +225,14 @@ public static class AutoDefensiveTowerPatch
 			DefensiveUnitStatusCondition statusCondition = __instance._statusCondition;
 			if (statusCondition != null)
 			{
-				statusCondition.AddFlag((ConditionType)2);
+				statusCondition.AddFlag((DefensiveUnitStatusCondition.ConditionType)2);
 			}
 			__instance._isSupporterRideUnit = false;
 			IntPtr pointer = ((Il2CppObjectBase)__instance).Pointer;
 			if (BypassedBeforeStates.Add(pointer))
 			{
 				DefensiveUnitStatusCondition statusCondition2 = __instance._statusCondition;
-				bool value = statusCondition2 != null && statusCondition2.HasFlag((ConditionType)2);
+				bool value = statusCondition2 != null && statusCondition2.HasFlag((DefensiveUnitStatusCondition.ConditionType)2);
 				Plugin.WarnBoth($"[AutoTower] NATIVE_RIDE_HANDOFF state=BeforeActivateWait ptr=0x{pointer.ToInt64():X} supporterFlag={value} supporterRef={PointerText(supporter)}");
 			}
 		}
@@ -240,7 +242,7 @@ public static class AutoDefensiveTowerPatch
 		}
 	}
 
-	private static bool Pre_SupporterRequestState(SupporterAI __instance, CommonState state, CommonState endToNextState, FsmStateOrder stateOrder)
+	private static bool Pre_SupporterRequestState(SupporterAI __instance, SupporterAI.CommonState state, SupporterAI.CommonState endToNextState, FsmStateOrder stateOrder)
 	{
 		//IL_000a: Unknown result type (might be due to invalid IL or missing references)
 		//IL_000d: Invalid comparison between Unknown and I4
@@ -301,7 +303,7 @@ public static class AutoDefensiveTowerPatch
 		}
 		try
 		{
-			if (__instance._statusCondition.HasFlag((ConditionType)2))
+			if (__instance._statusCondition.HasFlag((DefensiveUnitStatusCondition.ConditionType)2))
 			{
 				TaskStatus value = __result;
 				if ((int)__result != 2)

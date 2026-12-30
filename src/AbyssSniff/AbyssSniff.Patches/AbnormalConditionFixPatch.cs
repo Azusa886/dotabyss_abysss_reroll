@@ -10,6 +10,8 @@ using Project;
 using Project.Ingame;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Patches;
 
 public static class AbnormalConditionFixPatch
@@ -47,7 +49,7 @@ public static class AbnormalConditionFixPatch
 
 		public float Realtime;
 
-		public readonly Dictionary<AbnormalConditionType, int> Before = new Dictionary<AbnormalConditionType, int>();
+		public readonly System.Collections.Generic.Dictionary<AbnormalConditionType, int> Before = new System.Collections.Generic.Dictionary<AbnormalConditionType, int>();
 	}
 
 	private sealed class DecaySample
@@ -75,7 +77,7 @@ public static class AbnormalConditionFixPatch
 
 	private static readonly object DecayProbeGate;
 
-	private static readonly Dictionary<(IntPtr, AbnormalConditionType), DecaySample> DecaySamples;
+	private static readonly System.Collections.Generic.Dictionary<(IntPtr, AbnormalConditionType), DecaySample> DecaySamples;
 
 	[ThreadStatic]
 	private static AttemptState _active;
@@ -264,12 +266,12 @@ public static class AbnormalConditionFixPatch
 				DeltaTime = Math.Max(0f, deltaTime),
 				Realtime = Time.realtimeSinceStartup
 			};
-			Dictionary<AbnormalConditionType, ValuePermille> resistanceRiseValue = __instance._resistanceRiseValue;
+			Il2CppSystem.Collections.Generic.Dictionary<AbnormalConditionType, ValuePermille> resistanceRiseValue = __instance._resistanceRiseValue;
 			AbnormalConditionType[] decayProbeTypes = DecayProbeTypes;
 			ValuePermille val2 = default(ValuePermille);
 			foreach (AbnormalConditionType val in decayProbeTypes)
 			{
-				if (resistanceRiseValue != null && resistanceRiseValue.TryGetValue(val, ref val2) && val2 != null && val2.Value > 0)
+				if (resistanceRiseValue != null && resistanceRiseValue.TryGetValue(val, out val2) && val2 != null && val2.Value > 0)
 				{
 					decayFrame.Before[val] = val2.Value;
 				}
@@ -296,12 +298,12 @@ public static class AbnormalConditionFixPatch
 			{
 				return;
 			}
-			Dictionary<AbnormalConditionType, ValuePermille> resistanceRiseValue = __instance._resistanceRiseValue;
+			Il2CppSystem.Collections.Generic.Dictionary<AbnormalConditionType, ValuePermille> resistanceRiseValue = __instance._resistanceRiseValue;
 			ValuePermille val = default(ValuePermille);
-			foreach (KeyValuePair<AbnormalConditionType, int> item in __state.Before)
+			foreach (System.Collections.Generic.KeyValuePair<AbnormalConditionType, int> item in __state.Before)
 			{
 				int num = 0;
-				if (resistanceRiseValue != null && resistanceRiseValue.TryGetValue(item.Key, ref val) && val != null)
+				if (resistanceRiseValue != null && resistanceRiseValue.TryGetValue(item.Key, out val) && val != null)
 				{
 					num = Math.Max(0, val.Value);
 				}
@@ -374,10 +376,9 @@ public static class AbnormalConditionFixPatch
 
 	static AbnormalConditionFixPatch()
 	{
-		AbnormalConditionType[] array = new AbnormalConditionType[6];
-		RuntimeHelpers.InitializeArray(array, (RuntimeFieldHandle)/*OpCode not supported: LdMemberToken*/);
+		AbnormalConditionType[] array = new AbnormalConditionType[6] { (AbnormalConditionType)1, (AbnormalConditionType)2, (AbnormalConditionType)3, (AbnormalConditionType)4, (AbnormalConditionType)5, (AbnormalConditionType)6 };
 		DecayProbeTypes = (AbnormalConditionType[])(object)array;
 		DecayProbeGate = new object();
-		DecaySamples = new Dictionary<(IntPtr, AbnormalConditionType), DecaySample>();
+		DecaySamples = new System.Collections.Generic.Dictionary<(IntPtr, AbnormalConditionType), DecaySample>();
 	}
 }

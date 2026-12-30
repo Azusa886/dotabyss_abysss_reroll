@@ -9,6 +9,8 @@ using Project.Ingame.AI.BehaviorTree.Adventurer;
 using UniRx;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Patches;
 
 public static class TargetZSnapPatch

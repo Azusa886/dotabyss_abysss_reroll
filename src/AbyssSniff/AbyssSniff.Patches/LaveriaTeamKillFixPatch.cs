@@ -13,13 +13,15 @@ using Project.Ingame.Abilities;
 using Project.Ingame.BattleTrigger;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Patches;
 
 public static class LaveriaTeamKillFixPatch
 {
 	private sealed class SituationSwap
 	{
-		public List<BattleSituationBase> Situations;
+		public Il2CppSystem.Collections.Generic.List<BattleSituationBase> Situations;
 
 		public int Index;
 
@@ -44,7 +46,7 @@ public static class LaveriaTeamKillFixPatch
 
 	private static bool _activationCensusLogged;
 
-	private static readonly List<SituationSwap> _activeSwaps = new List<SituationSwap>();
+	private static readonly System.Collections.Generic.List<SituationSwap> _activeSwaps = new System.Collections.Generic.List<SituationSwap>();
 
 	public static void OnCharacterFixesChanged(bool enabled)
 	{
@@ -208,7 +210,7 @@ public static class LaveriaTeamKillFixPatch
 				Plugin.ErrorBoth("[LaveriaFix] PICO_VERIFY_FAILED: effects 20003/20258 had no BattleSituationDeadEnemy; keeping vanilla Laveria condition. effect20003=" + DescribeSituations(controller._abilityDataStore, 20003L, level) + "; effect20258=" + DescribeSituations(controller._abilityDataStore, 20258L, level) + "; laveria20013=" + DescribeSituations(controller._abilityDataStore, 20013L, level));
 				return;
 			}
-			List<BattleSituationBase> situations = abilityEffectData.Situations;
+			Il2CppSystem.Collections.Generic.List<BattleSituationBase> situations = abilityEffectData.Situations;
 			if (situations == null)
 			{
 				Plugin.ErrorBoth("[LaveriaFix] Laveria effect 20013 had no Situations; keeping vanilla.");
@@ -323,7 +325,7 @@ public static class LaveriaTeamKillFixPatch
 	private static BattleSituationDeadEnemy FindDeadEnemySituation(IngameAbilityAssetDataStore store, long effectId)
 	{
 		IAbilityEffectData obj = ((store != null) ? store.GetAbilityEffectData(effectId) : null);
-		List<BattleSituationBase> val = ((obj != null) ? obj.Situations : null);
+		Il2CppSystem.Collections.Generic.List<BattleSituationBase> val = ((obj != null) ? obj.Situations : null);
 		if (val == null)
 		{
 			return null;
@@ -345,7 +347,7 @@ public static class LaveriaTeamKillFixPatch
 		try
 		{
 			IAbilityEffectData obj = ((store != null) ? store.GetAbilityEffectData(effectId) : null);
-			List<BattleSituationBase> situations = ((obj != null) ? obj.Situations : null);
+			Il2CppSystem.Collections.Generic.List<BattleSituationBase> situations = ((obj != null) ? obj.Situations : null);
 			if (obj == null)
 			{
 				return "<no-data>";
@@ -376,7 +378,7 @@ public static class LaveriaTeamKillFixPatch
 		}
 	}
 
-	private static string DescribeSituationList(List<BattleSituationBase> situations, int level)
+	private static string DescribeSituationList(Il2CppSystem.Collections.Generic.List<BattleSituationBase> situations, int level)
 	{
 		if (situations == null)
 		{

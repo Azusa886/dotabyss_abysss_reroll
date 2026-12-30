@@ -11,6 +11,8 @@ using Project.Ingame;
 using Project.User;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Patches;
 
 public static class BossResistanceOverlay
@@ -60,7 +62,7 @@ public static class BossResistanceOverlay
 
 		public float NextBaseProbe;
 
-		public readonly Dictionary<AbnormalConditionType, Row> Rows = new Dictionary<AbnormalConditionType, Row>();
+		public readonly System.Collections.Generic.Dictionary<AbnormalConditionType, Row> Rows = new System.Collections.Generic.Dictionary<AbnormalConditionType, Row>();
 
 		public Attempt LastAttempt;
 	}
@@ -84,7 +86,7 @@ public static class BossResistanceOverlay
 
 		public float LastSeen;
 
-		public List<RowSnapshot> Rows;
+		public System.Collections.Generic.List<RowSnapshot> Rows;
 
 		public AbnormalConditionType AttemptType;
 
@@ -115,9 +117,9 @@ public static class BossResistanceOverlay
 
 	private static readonly object Gate;
 
-	private static readonly Dictionary<IntPtr, Identity> IdentityCache;
+	private static readonly System.Collections.Generic.Dictionary<IntPtr, Identity> IdentityCache;
 
-	private static readonly Dictionary<IntPtr, BossState> Bosses;
+	private static readonly System.Collections.Generic.Dictionary<IntPtr, BossState> Bosses;
 
 	private static IntPtr _latestBoss;
 
@@ -219,8 +221,8 @@ public static class BossResistanceOverlay
 		}
 		int riseStep = SafePermille(controller.ResistanceRiseValue);
 		int decreasePerSecond = SafePermille(controller.ResistanceDecreaseValue);
-		Dictionary<AbnormalConditionType, int> dictionary = new Dictionary<AbnormalConditionType, int>(Types.Length);
-		Dictionary<AbnormalConditionType, ValuePermille> resistanceRiseValue = controller._resistanceRiseValue;
+		System.Collections.Generic.Dictionary<AbnormalConditionType, int> dictionary = new System.Collections.Generic.Dictionary<AbnormalConditionType, int>(Types.Length);
+		Il2CppSystem.Collections.Generic.Dictionary<AbnormalConditionType, ValuePermille> resistanceRiseValue = controller._resistanceRiseValue;
 		AbnormalConditionType[] types = Types;
 		ValuePermille val2 = default(ValuePermille);
 		foreach (AbnormalConditionType val in types)
@@ -228,7 +230,7 @@ public static class BossResistanceOverlay
 			int value = 0;
 			try
 			{
-				if (resistanceRiseValue != null && resistanceRiseValue.TryGetValue(val, ref val2) && val2 != null)
+				if (resistanceRiseValue != null && resistanceRiseValue.TryGetValue(val, out val2) && val2 != null)
 				{
 					value = Math.Max(0, val2.Value);
 				}
@@ -238,7 +240,7 @@ public static class BossResistanceOverlay
 			}
 			dictionary[val] = value;
 		}
-		Dictionary<AbnormalConditionType, int> dictionary2 = null;
+		System.Collections.Generic.Dictionary<AbnormalConditionType, int> dictionary2 = null;
 		if (flag)
 		{
 			try
@@ -246,7 +248,7 @@ public static class BossResistanceOverlay
 				IConditionResistanceAccessor conditionResistanceAccessor = controller._conditionResistanceAccessor;
 				if (conditionResistanceAccessor != null)
 				{
-					dictionary2 = new Dictionary<AbnormalConditionType, int>(Types.Length);
+					dictionary2 = new System.Collections.Generic.Dictionary<AbnormalConditionType, int>(Types.Length);
 					types = Types;
 					foreach (AbnormalConditionType val3 in types)
 					{
@@ -269,7 +271,7 @@ public static class BossResistanceOverlay
 			bossState2.RiseStep = riseStep;
 			bossState2.DecreasePerSecond = decreasePerSecond;
 			bossState2.LastSeen = realtimeSinceStartup;
-			foreach (KeyValuePair<AbnormalConditionType, int> item in dictionary)
+			foreach (System.Collections.Generic.KeyValuePair<AbnormalConditionType, int> item in dictionary)
 			{
 				if (!bossState2.Rows.TryGetValue(item.Key, out var value2))
 				{
@@ -279,7 +281,7 @@ public static class BossResistanceOverlay
 			}
 			if (dictionary2 != null)
 			{
-				foreach (KeyValuePair<AbnormalConditionType, int> item2 in dictionary2)
+				foreach (System.Collections.Generic.KeyValuePair<AbnormalConditionType, int> item2 in dictionary2)
 				{
 					if (!bossState2.Rows.TryGetValue(item2.Key, out var value3))
 					{
@@ -412,7 +414,7 @@ public static class BossResistanceOverlay
 				RiseStep = value.RiseStep,
 				DecreasePerSecond = value.DecreasePerSecond,
 				LastSeen = value.LastSeen,
-				Rows = new List<RowSnapshot>(Types.Length)
+				Rows = new System.Collections.Generic.List<RowSnapshot>(Types.Length)
 			};
 			AbnormalConditionType[] types = Types;
 			foreach (AbnormalConditionType val in types)
@@ -659,7 +661,7 @@ public static class BossResistanceOverlay
 		//IL_0000: Unknown result type (might be due to invalid IL or missing references)
 		//IL_0002: Unknown result type (might be due to invalid IL or missing references)
 		//IL_0020: Expected I4, but got Unknown
-		return (type - 1) switch
+		return ((int)type - 1) switch
 		{
 			0 => "火傷", 
 			1 => "凍結", 
@@ -736,11 +738,10 @@ public static class BossResistanceOverlay
 
 	static BossResistanceOverlay()
 	{
-		AbnormalConditionType[] array = new AbnormalConditionType[6];
-		RuntimeHelpers.InitializeArray(array, (RuntimeFieldHandle)/*OpCode not supported: LdMemberToken*/);
+		AbnormalConditionType[] array = new AbnormalConditionType[6] { (AbnormalConditionType)1, (AbnormalConditionType)2, (AbnormalConditionType)3, (AbnormalConditionType)4, (AbnormalConditionType)5, (AbnormalConditionType)6 };
 		Types = (AbnormalConditionType[])(object)array;
 		Gate = new object();
-		IdentityCache = new Dictionary<IntPtr, Identity>();
-		Bosses = new Dictionary<IntPtr, BossState>();
+		IdentityCache = new System.Collections.Generic.Dictionary<IntPtr, Identity>();
+		Bosses = new System.Collections.Generic.Dictionary<IntPtr, BossState>();
 	}
 }

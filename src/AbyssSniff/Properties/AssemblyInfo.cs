@@ -5,9 +5,8 @@ using System.Runtime.Versioning;
 
 [assembly: AssemblyCompany("AbyssSniff")]
 [assembly: AssemblyConfiguration("Release")]
-[assembly: AssemblyFileVersion("1.6.4.0")]
-[assembly: AssemblyInformationalVersion("1.6.4")]
+[assembly: AssemblyFileVersion("1.9.0.0")]
+[assembly: AssemblyInformationalVersion("1.9")]
 [assembly: AssemblyProduct("AbyssSniff")]
 [assembly: AssemblyTitle("AbyssSniff")]
-[assembly: AssemblyVersion("1.6.4.0")]
-[module: RefSafetyRules(11)]
+[assembly: AssemblyVersion("1.9.0.0")]

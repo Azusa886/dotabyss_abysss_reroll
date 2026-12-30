@@ -16,6 +16,8 @@ using Project.Master;
 using Project.User;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Patches;
 
 public static class BuffBugFixPatch
@@ -117,17 +119,17 @@ public static class BuffBugFixPatch
 
 	private static readonly object Sync = new object();
 
-	private static readonly Dictionary<IntPtr, AbilityTag> AbilityDataTags = new Dictionary<IntPtr, AbilityTag>();
+	private static readonly System.Collections.Generic.Dictionary<IntPtr, AbilityTag> AbilityDataTags = new System.Collections.Generic.Dictionary<IntPtr, AbilityTag>();
 
-	private static readonly Dictionary<IntPtr, AbilityTag> AbilityModelTags = new Dictionary<IntPtr, AbilityTag>();
+	private static readonly System.Collections.Generic.Dictionary<IntPtr, AbilityTag> AbilityModelTags = new System.Collections.Generic.Dictionary<IntPtr, AbilityTag>();
 
-	private static readonly Dictionary<IntPtr, AbilityTag> AbilityTags = new Dictionary<IntPtr, AbilityTag>();
+	private static readonly System.Collections.Generic.Dictionary<IntPtr, AbilityTag> AbilityTags = new System.Collections.Generic.Dictionary<IntPtr, AbilityTag>();
 
-	private static readonly Dictionary<IntPtr, int> ForestBuffs = new Dictionary<IntPtr, int>();
+	private static readonly System.Collections.Generic.Dictionary<IntPtr, int> ForestBuffs = new System.Collections.Generic.Dictionary<IntPtr, int>();
 
-	private static readonly Dictionary<IntPtr, DarkStaffBuffState> DarkStaffConditionBuffs = new Dictionary<IntPtr, DarkStaffBuffState>();
+	private static readonly System.Collections.Generic.Dictionary<IntPtr, DarkStaffBuffState> DarkStaffConditionBuffs = new System.Collections.Generic.Dictionary<IntPtr, DarkStaffBuffState>();
 
-	private static readonly Dictionary<(IntPtr Controller, BuffSourceType Source), (int Max, int Sum)> TakenDamageAggregateStates = new Dictionary<(IntPtr, BuffSourceType), (int, int)>();
+	private static readonly System.Collections.Generic.Dictionary<(IntPtr Controller, BuffSourceType Source), (int Max, int Sum)> TakenDamageAggregateStates = new System.Collections.Generic.Dictionary<(IntPtr, BuffSourceType), (int, int)>();
 
 	private static Harmony _harmony;
 
@@ -162,7 +164,7 @@ public static class BuffBugFixPatch
 		{
 			_harmony = new Harmony("com.abysssniff.buffbugfix");
 			MethodInfo methodInfo = FindEquipmentAbilityMap();
-			MethodInfo methodInfo2 = AccessTools.GetDeclaredMethods(typeof(AbilityController)).FirstOrDefault((MethodInfo m) => m.Name == "AddAbility" && m.GetParameters().Length == 3 && m.GetParameters()[0].ParameterType == typeof(AbilityData));
+			MethodInfo methodInfo2 = AccessTools.GetDeclaredMethods(typeof(AbilityController)).FirstOrDefault((MethodInfo m) => m.Name == "AddAbility" && m.GetParameters().Length == 3 && m.GetParameters()[0].ParameterType == typeof(Project.Ingame.Abilities.AbilityData));
 			MethodInfo methodInfo3 = AccessTools.GetDeclaredMethods(typeof(AbilityController)).FirstOrDefault((MethodInfo m) => m.Name == "AddAbility" && m.GetParameters().Length == 3 && m.GetParameters()[0].ParameterType == typeof(AbilityEffectModel));
 			MethodInfo methodInfo4 = AccessTools.GetDeclaredMethods(typeof(AbilityBuffApply)).FirstOrDefault((MethodInfo m) => m.Name == "ExecuteInternal" && m.GetParameters().Length == 1);
 			MethodInfo methodInfo5 = AccessTools.GetDeclaredMethods(typeof(BuffController)).FirstOrDefault((MethodInfo m) => m.Name == "AddBuff" && m.GetParameters().Length == 2);
@@ -202,7 +204,7 @@ public static class BuffBugFixPatch
 		Type[] nestedTypes = typeof(PlayerData).GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic);
 		for (int i = 0; i < nestedTypes.Length; i++)
 		{
-			MethodInfo methodInfo = AccessTools.GetDeclaredMethods(nestedTypes[i]).FirstOrDefault((MethodInfo m) => m.Name.Contains("GetEquipmentAbilitiesFromPartyCharacterData_b__15_1", StringComparison.Ordinal) && m.ReturnType == typeof(AbilityData) && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(IEquipmentEnchantmentData));
+			MethodInfo methodInfo = AccessTools.GetDeclaredMethods(nestedTypes[i]).FirstOrDefault((MethodInfo m) => m.Name.Contains("GetEquipmentAbilitiesFromPartyCharacterData_b__15_1", StringComparison.Ordinal) && m.ReturnType == typeof(Project.Ingame.Abilities.AbilityData) && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(IEquipmentEnchantmentData));
 			if (methodInfo != null)
 			{
 				return methodInfo;
@@ -211,7 +213,7 @@ public static class BuffBugFixPatch
 		return null;
 	}
 
-	private static void Post_MapEquipmentAbility(IEquipmentEnchantmentData data, AbilityData __result)
+	private static void Post_MapEquipmentAbility(IEquipmentEnchantmentData data, Project.Ingame.Abilities.AbilityData __result)
 	{
 		if (data == null || __result == null)
 		{
@@ -271,7 +273,7 @@ public static class BuffBugFixPatch
 		}
 	}
 
-	private static void Post_AddAbilityData(AbilityData abilityData, AbilityBase __result)
+	private static void Post_AddAbilityData(Project.Ingame.Abilities.AbilityData abilityData, AbilityBase __result)
 	{
 		if (abilityData == null || __result == null)
 		{
@@ -289,7 +291,7 @@ public static class BuffBugFixPatch
 					AbilityDataTags.TryGetValue(intPtr, out value);
 					AbilityDataTags.Remove(intPtr);
 				}
-				MapAbility(__result, intPtr2, value, "AbilityData");
+				MapAbility(__result, intPtr2, value, "Project.Ingame.Abilities.AbilityData");
 			}
 		}
 		catch (Exception ex)
@@ -395,7 +397,7 @@ public static class BuffBugFixPatch
 						Plugin.ErrorBoth($"[BuffFix] PICKAXE_PASSION_BLOCK enchant={value.EnchantmentNo} effect={value.EffectId} reason=character-status-unavailable");
 						return false;
 					}
-					ElementType elementType = val.ElementType;
+					Project.ElementType elementType = val.ElementType;
 					bool flag = (int)elementType == 2 || (int)elementType == 3 || (int)elementType == 4;
 					Plugin.WarnBoth($"[BuffFix] PICKAXE_PASSION_GATE target={val.Name} element={elementType} enchant={value.EnchantmentNo} effect={value.EffectId} result={(flag ? "allow" : "block")}");
 					if (!flag)
@@ -806,7 +808,7 @@ public static class BuffBugFixPatch
 		return longest;
 	}
 
-	private static void FindLongestInGroups(List<BuffGroup> groups, BuffType type, ref BuffBase longest, ref float longestRemaining)
+	private static void FindLongestInGroups(Il2CppSystem.Collections.Generic.List<BuffGroup> groups, BuffType type, ref BuffBase longest, ref float longestRemaining)
 	{
 		//IL_0014: Unknown result type (might be due to invalid IL or missing references)
 		//IL_0019: Unknown result type (might be due to invalid IL or missing references)
@@ -859,7 +861,7 @@ public static class BuffBugFixPatch
 	{
 		stack = 0;
 		CrestBuffBase val = default(CrestBuffBase);
-		if ((Object)(object)controller == (Object)null || !controller.TryGetCrestBuff((ManaType)2, ref val) || val == null)
+		if ((Object)(object)controller == (Object)null || !controller.TryGetCrestBuff((ManaType)2, out val) || val == null)
 		{
 			return false;
 		}
@@ -907,7 +909,7 @@ public static class BuffBugFixPatch
 		return FindBuff((controller != null) ? controller.NormalBuffGroups : null, pointer, uniqueId) ?? FindBuff((controller != null) ? controller.CumulativeBuffGroups : null, pointer, uniqueId);
 	}
 
-	private static BuffBase FindBuff(List<BuffGroup> groups, IntPtr pointer, int uniqueId)
+	private static BuffBase FindBuff(Il2CppSystem.Collections.Generic.List<BuffGroup> groups, IntPtr pointer, int uniqueId)
 	{
 		if (groups == null)
 		{
@@ -934,7 +936,7 @@ public static class BuffBugFixPatch
 
 	private static bool HasTrackedForest(BuffController controller)
 	{
-		Dictionary<IntPtr, int> liveBuffs = new Dictionary<IntPtr, int>();
+		System.Collections.Generic.Dictionary<IntPtr, int> liveBuffs = new System.Collections.Generic.Dictionary<IntPtr, int>();
 		CollectBuffIdentities(controller.NormalBuffGroups, liveBuffs);
 		CollectBuffIdentities(controller.CumulativeBuffGroups, liveBuffs);
 		lock (Sync)
@@ -947,7 +949,7 @@ public static class BuffBugFixPatch
 			{
 				ForestBuffs.Remove(key);
 			}
-			return ForestBuffs.Any((KeyValuePair<IntPtr, int> pair) => liveBuffs.TryGetValue(pair.Key, out value) && value == pair.Value);
+			return ForestBuffs.Any((System.Collections.Generic.KeyValuePair<IntPtr, int> pair) => liveBuffs.TryGetValue(pair.Key, out value) && value == pair.Value);
 		}
 	}
 
@@ -960,7 +962,7 @@ public static class BuffBugFixPatch
 		return true;
 	}
 
-	private static bool ContainsBuff(List<BuffGroup> groups, IntPtr pointer, int uniqueId)
+	private static bool ContainsBuff(Il2CppSystem.Collections.Generic.List<BuffGroup> groups, IntPtr pointer, int uniqueId)
 	{
 		if (groups == null)
 		{
@@ -985,7 +987,7 @@ public static class BuffBugFixPatch
 		return false;
 	}
 
-	private static void CollectBuffIdentities(List<BuffGroup> groups, Dictionary<IntPtr, int> identities)
+	private static void CollectBuffIdentities(Il2CppSystem.Collections.Generic.List<BuffGroup> groups, System.Collections.Generic.Dictionary<IntPtr, int> identities)
 	{
 		if (groups == null)
 		{
@@ -1042,7 +1044,7 @@ public static class BuffBugFixPatch
 		return count;
 	}
 
-	private static void CountEnabledBuffsInGroups(List<BuffGroup> groups, BuffType type, ref int count)
+	private static void CountEnabledBuffsInGroups(Il2CppSystem.Collections.Generic.List<BuffGroup> groups, BuffType type, ref int count)
 	{
 		//IL_0014: Unknown result type (might be due to invalid IL or missing references)
 		//IL_0019: Unknown result type (might be due to invalid IL or missing references)
@@ -1077,7 +1079,7 @@ public static class BuffBugFixPatch
 		return (int)Math.Clamp(total, -2147483648L, 2147483647L);
 	}
 
-	private static void SumEnabledBuffValuesInGroups(List<BuffGroup> groups, BuffType type, ref long total)
+	private static void SumEnabledBuffValuesInGroups(Il2CppSystem.Collections.Generic.List<BuffGroup> groups, BuffType type, ref long total)
 	{
 		//IL_0014: Unknown result type (might be due to invalid IL or missing references)
 		//IL_0019: Unknown result type (might be due to invalid IL or missing references)

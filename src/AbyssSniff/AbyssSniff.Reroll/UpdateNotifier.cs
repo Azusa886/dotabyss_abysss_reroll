@@ -7,6 +7,8 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Reroll;
 
 public static class UpdateNotifier
@@ -74,9 +76,9 @@ public static class UpdateNotifier
 				return;
 			}
 			ApplyVersionOverride(releaseInfo);
-			if (!TryParseVersion("1.6.4", out var version) || !TryParseVersion(releaseInfo.Tag, out var version2))
+			if (!TryParseVersion("1.9", out var version) || !TryParseVersion(releaseInfo.Tag, out var version2))
 			{
-				Plugin.WarnBoth($"[Update] Cannot compare local '{"1.6.4"}' with remote '{releaseInfo.Tag}'.");
+				Plugin.WarnBoth($"[Update] Cannot compare local '{"1.9"}' with remote '{releaseInfo.Tag}'.");
 				return;
 			}
 			if (version2 <= version)
@@ -291,17 +293,17 @@ public static class UpdateNotifier
 			DrawRect(new Rect(num3, num4, num, num2), new Color(0.055f, 0.06f, 0.075f, 0.98f));
 			DrawRect(new Rect(num3, num4, num, 7f), new Color(0.18f, 0.55f, 0.92f, 1f));
 			GUI.Label(new Rect(num3 + 24f, num4 + 24f, num - 48f, 34f), "AbyssSniff 有新版本", _titleStyle);
-			GUI.Label(new Rect(num3 + 24f, num4 + 66f, num - 48f, 30f), "目前 v1.6.4  →  最新 " + pendingRelease.Tag, _versionStyle);
+			GUI.Label(new Rect(num3 + 24f, num4 + 66f, num - 48f, 30f), "目前 v1.9  →  最新 " + pendingRelease.Tag, _versionStyle);
 			GUI.Label(new Rect(num3 + 28f, num4 + 106f, num - 56f, 28f), pendingRelease.Title, _versionStyle);
 			Rect rect = default(Rect);
-			((Rect)(ref rect))._002Ector(num3 + 24f, num4 + 144f, num - 48f, num2 - 224f);
+			rect = new Rect(num3 + 24f, num4 + 144f, num - 48f, num2 - 224f);
 			DrawRect(rect, new Color(0.1f, 0.11f, 0.14f, 1f));
-			GUI.Label(new Rect(((Rect)(ref rect)).x + 14f, ((Rect)(ref rect)).y + 12f, ((Rect)(ref rect)).width - 28f, ((Rect)(ref rect)).height - 24f), pendingRelease.Summary, _bodyStyle);
+			GUI.Label(new Rect(rect.x + 14f, rect.y + 12f, rect.width - 28f, rect.height - 24f), pendingRelease.Summary, _bodyStyle);
 			float num5 = num4 + num2 - 60f;
 			float num6 = (num - 60f) * 0.5f;
 			Rect val = default(Rect);
-			((Rect)(ref val))._002Ector(num3 + 24f, num5, num6, 38f);
-			Rect val2 = new Rect(((Rect)(ref val)).xMax + 12f, num5, num6, 38f);
+			val = new Rect(num3 + 24f, num5, num6, 38f);
+			Rect val2 = new Rect(val.xMax + 12f, num5, num6, 38f);
 			DrawRect(val, new Color(0.24f, 0.25f, 0.29f, 1f));
 			DrawRect(val2, new Color(0.12f, 0.42f, 0.72f, 1f));
 			if (GUI.Button(val, "知道了", _buttonStyle))

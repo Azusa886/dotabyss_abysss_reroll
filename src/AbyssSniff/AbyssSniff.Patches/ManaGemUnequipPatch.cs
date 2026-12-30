@@ -13,6 +13,8 @@ using Project.Party.Top;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Patches;
 
 public static class ManaGemUnequipPatch
@@ -38,7 +40,7 @@ public static class ManaGemUnequipPatch
 
 	private static float _nextControllerSweep;
 
-	private static SubViewController _controller;
+	private static Project.Party.ManaGemSelect.SubViewController _controller;
 
 	private static bool _awaitingSaveVerification;
 
@@ -61,7 +63,7 @@ public static class ManaGemUnequipPatch
 			if (Time.unscaledTime >= _nextControllerSweep)
 			{
 				_nextControllerSweep = Time.unscaledTime + 0.2f;
-				SubViewController val = FindActive<SubViewController>();
+				Project.Party.ManaGemSelect.SubViewController val = FindActive<Project.Party.ManaGemSelect.SubViewController>();
 				if (IsAlive((Il2CppObjectBase)(object)val))
 				{
 					_controller = val;
@@ -104,7 +106,7 @@ public static class ManaGemUnequipPatch
 				{
 					return;
 				}
-				ButtonView buttonView = _controller._buttonView;
+				Project.Party.ManaGemSelect.ButtonView buttonView = _controller._buttonView;
 				if (HitButton(val2, (Component)(object)((buttonView != null) ? buttonView._confirm : null)))
 				{
 					_pending.ConfirmClicked = true;
@@ -113,7 +115,7 @@ public static class ManaGemUnequipPatch
 				}
 				else
 				{
-					ButtonView buttonView2 = _controller._buttonView;
+					Project.Party.ManaGemSelect.ButtonView buttonView2 = _controller._buttonView;
 					if (HitButton(val2, (Component)(object)((buttonView2 != null) ? buttonView2._cancel : null)))
 					{
 						ClearPending("child cancel clicked", showToast: true);
@@ -125,7 +127,7 @@ public static class ManaGemUnequipPatch
 				}
 			}
 		}
-		catch (Exception ex)
+		catch (System.Exception ex)
 		{
 			Plugin.ErrorBoth("[ManaGemUnequip] click/model observer failed open: " + ex);
 		}
@@ -140,14 +142,14 @@ public static class ManaGemUnequipPatch
 		try
 		{
 			string text = Encoding.UTF8.GetString(data);
-			if (text.TrimStart().StartsWith("{") && text.Contains("party", StringComparison.OrdinalIgnoreCase) && text.Contains("mana_gem", StringComparison.OrdinalIgnoreCase))
+			if (text.TrimStart().StartsWith("{") && text.Contains("party", System.StringComparison.OrdinalIgnoreCase) && text.Contains("mana_gem", System.StringComparison.OrdinalIgnoreCase))
 			{
-				bool value = text.Contains(_removedMManaGemId.ToString(), StringComparison.Ordinal);
+				bool value = text.Contains(_removedMManaGemId.ToString(), System.StringComparison.Ordinal);
 				Plugin.WarnBoth($"[ManaGemUnequip] SAVE_REQUEST observed len={data.Length} slot={_removedSlot} removedMId={_removedMManaGemId} presentAnywhere={value}; request left native/unmodified.");
 				_awaitingSaveVerification = false;
 			}
 		}
-		catch (Exception ex)
+		catch (System.Exception ex)
 		{
 			Plugin.ErrorBoth("[ManaGemUnequip] save-request observation failed: " + ex.Message);
 		}
@@ -168,7 +170,7 @@ public static class ManaGemUnequipPatch
 			ClearPending("top transition timeout", showToast: true);
 			return;
 		}
-		SubViewController val = FindActive<SubViewController>();
+		Project.Party.Top.SubViewController val = FindActive<Project.Party.Top.SubViewController>();
 		if (!IsAlive((Il2CppObjectBase)(object)val))
 		{
 			return;
@@ -214,7 +216,7 @@ public static class ManaGemUnequipPatch
 			_pending = null;
 			ToastOverlay.Show("水晶已卸下；請按主畫面的「登録」保存");
 		}
-		catch (Exception ex)
+		catch (System.Exception ex)
 		{
 			Plugin.ErrorBoth("[ManaGemUnequip] APPLY failed: " + ex);
 			ClearPending("apply exception", showToast: true);
@@ -224,14 +226,14 @@ public static class ManaGemUnequipPatch
 	private static int FindMatchingManaGemKey(Dictionary<int, ManaGemModel> manaGems, PendingUnequip pending)
 	{
 		ManaGemModel model = default(ManaGemModel);
-		if (manaGems.TryGetValue(pending.Slot, ref model) && Matches(model, pending))
+		if (manaGems.TryGetValue(pending.Slot, out model) && Matches(model, pending))
 		{
 			return pending.Slot;
 		}
-		Enumerator<int, ManaGemModel> enumerator = manaGems.GetEnumerator();
+		Il2CppSystem.Collections.Generic.Dictionary<int, ManaGemModel>.Enumerator enumerator = manaGems.GetEnumerator();
 		while (enumerator.MoveNext())
 		{
-			KeyValuePair<int, ManaGemModel> current = enumerator.Current;
+			Il2CppSystem.Collections.Generic.KeyValuePair<int, ManaGemModel> current = enumerator.Current;
 			if (Matches(current.Value, pending))
 			{
 				return current.Key;
@@ -249,7 +251,7 @@ public static class ManaGemUnequipPatch
 		return false;
 	}
 
-	private static void ArmFromSlot(SubViewController controller, int slot, string source)
+	private static void ArmFromSlot(Project.Party.ManaGemSelect.SubViewController controller, int slot, string source)
 	{
 		if (slot >= 0 && slot <= 2 && ((controller != null) ? controller._equippingManaGemViewModel : null) != null)
 		{
@@ -329,14 +331,14 @@ public static class ManaGemUnequipPatch
 		}
 		PointerEventData val = new PointerEventData(current)
 		{
-			position = Vector2.op_Implicit(Input.mousePosition)
+			position = (Vector2)Input.mousePosition
 		};
 		List<RaycastResult> val2 = new List<RaycastResult>();
 		current.RaycastAll(val, val2);
 		return val2;
 	}
 
-	private static int FindHitEquippedSlot(SubViewController controller, List<RaycastResult> hits)
+	private static int FindHitEquippedSlot(Project.Party.ManaGemSelect.SubViewController controller, List<RaycastResult> hits)
 	{
 		//IL_0008: Unknown result type (might be due to invalid IL or missing references)
 		//IL_0013: Expected O, but got Unknown
@@ -375,7 +377,7 @@ public static class ManaGemUnequipPatch
 		return ((Component)selectable).transform;
 	}
 
-	private static bool HitSelectedScrollThumbnail(SubViewController controller, List<RaycastResult> hits)
+	private static bool HitSelectedScrollThumbnail(Project.Party.ManaGemSelect.SubViewController controller, List<RaycastResult> hits)
 	{
 		//IL_0006: Unknown result type (might be due to invalid IL or missing references)
 		//IL_0011: Expected O, but got Unknown

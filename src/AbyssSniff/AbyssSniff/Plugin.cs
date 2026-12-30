@@ -7,7 +7,7 @@ using BepInEx.Unity.IL2CPP;
 
 namespace AbyssSniff;
 
-[BepInPlugin("AbyssSniff", "AbyssSniff", "1.6.4")]
+[BepInPlugin("AbyssSniff", "AbyssSniff", "1.9")]
 public class Plugin : BasePlugin
 {
 	public static ManualLogSource Log;
@@ -34,7 +34,7 @@ public class Plugin : BasePlugin
 		Directory.CreateDirectory(DataDir);
 		LogDir = Path.Combine(DataDir, "dumps");
 		Directory.CreateDirectory(LogDir);
-		LogBoth("AbyssSniff v1.6.4 loaded — data: " + DataDir);
+		LogBoth("AbyssSniff v1.9 loaded — data: " + DataDir);
 		InteropBindingAudit.Initialize();
 		ApiSniffPatch.Initialize();
 		NetherCheckpointPatch.Initialize();

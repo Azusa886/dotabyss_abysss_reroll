@@ -4,7 +4,7 @@
 
 - 出了问题建议去找：龙娘、猫娘、大肥鱼
 - 支援：PC-X 版（已适配 2026-12-26 游戏更新：常规深渊 150 层 / 特殊深渊 30 层）
-- 当前版本：**v1.8**（基于原仓库 [DotGoodGirl114514/dotabyss-remaster](https://github.com/DotGoodGirl114514/dotabyss-remaster) 的 **v1.6.4** 修改；原版功能介绍、截图等请见原仓库）
+- 当前版本：**v1.9**（基于原仓库 [DotGoodGirl114514/dotabyss-remaster](https://github.com/DotGoodGirl114514/dotabyss-remaster) 的 **v1.6.4** 修改；原版功能介绍、截图等请见原仓库）
 
 ## 相较原版 v1.6.4 的改动
 
@@ -38,6 +38,13 @@
 - 規則中的保留條件是 **OR**，任一項達標即保留該場；`reroll_attempt_cap=0` 表示無上限。
 - 同包附帶 `AbyssSniffFix` v1.3.10：深淵入口自動交互（消耗/消費→確定→出撃→行わない→挑む）、檢查點三次確認（続行する→行わない→送らない）、結算畫面1自動點「確認後繼續」、結算畫面2全量統計寫入 `BepInEx/plugins/abyss.txt`、右上角面板「深淵刷取次數」(- / + 按鈕，進入結算畫面1 時 -1，0 次不再進深淵)。
 
+## v1.9 更新自述（2026-12-30）
+
+- **新增：两种深渊中角色死亡自动重开（AbyssSniff）**：仅对普通深渊、特殊深渊（禁踏領域，`quest_type=110/111`）启用；战斗中任意我方原场角色（`InstanceType=OriginalUnit`，不含召唤物）阵亡时，自动执行**与重刷相同的操作**（沿用 `mode` 配置，默认 `nether_reload` → 返回楼层选择并重新进入；受「总开关」「深淵」开关控制）。
+- 检测：Harmony postfix `UnitHpStatus.Damage` → 解析 `DamageAttribute.Target` 得到 `CharacterStatus`（`Side=Player`、`InstanceType=OriginalUnit`、`IsDead/IsDeadEnd`，并补查 `NormalHp.IsDead`）；若死亡状态当帧未更新，1.5s 内每 0.3s 补检。一场战斗只触发一次，收到新的战斗响应后自动重置。
+- 不依赖界面语言：日语原版与叠加中文翻译补丁（AbyssMod）均可使用；不影响探索、災厄。
+- 版本号 1.8 → 1.9；`src/AbyssSniff` 反编译源码已修复编译错误并可重新编译；AbyssSniffFix 仍为 v1.3.10。
+
 ## v1.8 更新自述（2026-12-30）
 
 - **深渊入口自动交互**：深淵TOP 自动点 `消耗`/`消費`（Button_Start）→ 難易度選択 `确定`/`確定` → 編成 `出撃` → スキップ確認 `行わない` → 挑む `挑む`；`決定`/`OK` 由 AutoPlayer 原有目标处理。
@@ -67,8 +74,8 @@
 ## 仓库内容 / 安装
 
 - `你需要先下载https://github.com/DotGoodGirl114514/dotabyss-remaster的1.6.4版本再使用本项目的releases进行替换`.
-- `v1.8/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
-- `src/AbyssSniff/`：stage14 反编译 C# 源码（含 `AbyssSniff.csproj`，仅为参考工程，编译需自行提供 BepInEx/Project/Il2CppInterop 等引用）。
+- `v1.9/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
+- `src/AbyssSniff/`：stage14 反编译 C# 源码（含 `AbyssSniff.csproj`；v1.9 已修复反编译语法/类型歧义并加入角色死亡重开功能，编译需自行提供 .NET 6 参考程序集与 BepInEx/Project/Il2CppInterop 等引用）。
 - `src/AbyssSniffFix/`：AbyssSniffFix v1.3.10 源码（`Plugin.cs`）。
 - `tools/patches/`：`patch_stage5..14.ps1` IL 补丁脚本（Mono.Cecil）。
 - `更新说明.md`：本次修改说明与 SHA-256。

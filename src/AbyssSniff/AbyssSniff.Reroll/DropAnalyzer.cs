@@ -20,6 +20,8 @@ using Project.Title;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Reroll;
 
 public static class DropAnalyzer
@@ -83,7 +85,7 @@ public static class DropAnalyzer
 		Plugin.ConsoleLogEnabled = _config.console_log_enabled;
 		ManualLogSource log = Plugin.Log;
 		bool flag = default(bool);
-		BepInExInfoLogInterpolatedStringHandler val = new BepInExInfoLogInterpolatedStringHandler(80, 1, ref flag);
+		BepInExInfoLogInterpolatedStringHandler val = new BepInExInfoLogInterpolatedStringHandler(80, 1, out flag);
 		if (flag)
 		{
 			((BepInExLogInterpolatedStringHandler)val).AppendLiteral("[AbyssSniff] console log: ");
@@ -166,6 +168,8 @@ public static class DropAnalyzer
 			AutoPlayer.ConfigureStaminaGuard(_config.stamina_guard_enabled);
 			Plugin.LogBoth(_evaluateGateOpen ? "[Reroll] Auto-play enabled — landing gate starts OPEN; title/GAME START detection will arm 復帰 waiting only when needed." : "[Reroll] Auto-play enabled — landing gate is already ARMED by a confirmed reload/relaunch flow.");
 		}
+		BattleDeathWatcher.Initialize();
+		BattleDeathWatcher.ResetForNewBattle();
 	}
 
 	public static void ArmLandingGate(string source)
@@ -203,6 +207,7 @@ public static class DropAnalyzer
 		int num3 = ExtractQuestId(data);
 		LastQuestType = num2;
 		LastQuestId = num3;
+		BattleDeathWatcher.ResetForNewBattle();
 		bool flag = text.Contains("\"defensive_object\"");
 		bool flag2 = flag && _config.chapter_disaster_quest_ids != null && _config.chapter_disaster_quest_ids.Contains(num3);
 		bool flag3 = flag && !flag2 && _config.event_disaster_quest_ids != null && _config.event_disaster_quest_ids.Contains(num3);
@@ -367,127 +372,160 @@ public static class DropAnalyzer
 			}
 			_rerollCount++;
 			Plugin.WarnBoth($"[Reroll] No match (attempt #{_rerollCount}). Mode: {_config.mode}");
-			if (flag5)
-			{
-				if (_config.disaster_reroll_mode == "retreat")
-				{
-					float disaster_retreat_delay_sec = _config.disaster_retreat_delay_sec;
-					Plugin.WarnBoth($"[Reroll] DISASTER retreat-reroll: starting UI retreat sequence in {disaster_retreat_delay_sec}s (attempt #{_rerollCount}) — no attempt consumed.");
-					MainThreadDispatcher.ScheduleOnMainThread(delegate
-					{
-						if (!RerollToggles.Master || !RerollToggles.Disaster)
-						{
-							Plugin.WarnBoth("[Reroll] 災厄 reroll 開關在等待期間被關掉 — 取消這次撤退。");
-						}
-						else
-						{
-							AutoPlayer.StartDisasterReroll();
-						}
-					}, disaster_retreat_delay_sec);
-				}
-				else
-				{
-					Plugin.WarnBoth("[Reroll] DISASTER: disaster_reroll_mode is not \"retreat\" — log only, retreat manually to reroll.");
-				}
-			}
-			else if (flag6 && _config.exploration_reroll_mode == "defeat")
-			{
-				bool flag8 = !_explorationInPlaceReroll;
-				float num4 = (flag8 ? _config.exploration_defeat_resume_delay_sec : _config.exploration_defeat_delay_sec);
-				Plugin.WarnBoth($"[Reroll] EXPLORATION defeat-reroll: scheduling party-wipe defeat in {num4}s ({(flag8 ? "post-復歸" : "in-place")}, attempt #{_rerollCount})...");
-				_defeatAttempts = 0;
-				_defeatMgrActiveSince = -1f;
-				_explorationInPlaceReroll = true;
-				AutoPlayer.RetryChallenge = true;
-				if (_config.auto_play)
-				{
-					AutoPlayer.Enabled = true;
-				}
-				MainThreadDispatcher.ScheduleOnMainThread(delegate
-				{
-					if (!RerollToggles.Master || !RerollToggles.Exploration)
-					{
-						Plugin.WarnBoth("[Reroll] 探索 reroll 開關在等待期間被關掉 — 取消這次全滅。");
-						AutoPlayer.RetryChallenge = false;
-					}
-					else
-					{
-						TriggerExplorationDefeat();
-					}
-				}, num4);
-			}
-			else if (_config.mode == "scene_reload")
-			{
-				Plugin.WarnBoth($"[Reroll] SCENE_RELOAD: Scheduling Boot scene load (attempt #{_rerollCount})...");
-				ArmLandingGate("scene_reload → Boot");
-				WriteMarker();
-				int attempt = _rerollCount;
-				MainThreadDispatcher.ScheduleOnMainThread(delegate
-				{
-					try
-					{
-						Plugin.LogBoth($"[Reroll] Loading Boot scene now (attempt #{attempt})...");
-						SceneManager.LoadScene("Boot");
-						Plugin.LogBoth("[Reroll] Boot scene load triggered on main thread.");
-					}
-					catch (Exception value8)
-					{
-						Plugin.ErrorBoth($"[Reroll] SceneManager.LoadScene failed: {value8}");
-						Plugin.WarnBoth("[Reroll] Fallback: restarting process...");
-						RestartViaDmm();
-					}
-				}, 1.5f);
-			}
-			else if (_config.mode == "nether_reload")
-			{
-				float num5 = Math.Max(0f, _config.nether_return_delay_sec);
-				float num6 = Math.Max(num5, _config.reload_delay_sec);
-				Plugin.WarnBoth($"[Reroll] NETHER_RELOAD: return to floor selection in {num5:0.0}s; hold re-entry for {num6:0.0}s total (attempt #{_rerollCount}).");
-				_netherReloadPending = true;
-				_netherTransitionPending = true;
-				MarkNetherRollResponse();
-				NetherAutoPather.SuppressFor(num6);
-				if (_config.auto_play)
-				{
-					AutoPlayer.Enabled = true;
-				}
-				AutoPlayer.ArmNetherErrorWatch(30f);
-				MainThreadDispatcher.ScheduleOnMainThread(TransitionNetherFloorSelection, num5);
-			}
-			else if (_config.mode == "title_reload")
-			{
-				Plugin.WarnBoth($"[Reroll] TITLE_RELOAD: returning to title scene in-process (attempt #{_rerollCount})...");
-				ArmLandingGate("title_reload");
-				_explorationInPlaceReroll = false;
-				AutoPlayer.RetryChallenge = false;
-				if (_config.auto_play)
-				{
-					AutoPlayer.Enabled = true;
-				}
-				MainThreadDispatcher.ScheduleOnMainThread(ChangeToTitleLoadingScene, _config.reload_delay_sec);
-			}
-			else if (_config.mode == "restart")
-			{
-				Plugin.WarnBoth($"[Reroll] RESTART: Relaunching via DMM (attempt #{_rerollCount})...");
-				WriteMarker();
-				Task.Delay(1000).ContinueWith(delegate
-				{
-					RestartViaDmm();
-				});
-			}
-			else if (_config.mode == "auto_reroll")
-			{
-				Plugin.WarnBoth("[Reroll] AUTO-REROLL: Closing game in 2 seconds...");
-				WriteMarker();
-				Task.Delay(2000).ContinueWith(delegate
-				{
-					Environment.Exit(0);
-				});
-			}
+			ExecuteRerollBranch(flag6, flag5);
 		}
 		catch (Exception value7)
 		{
 			Plugin.ErrorBoth($"[Reroll] Parse error: {value7}");
+		}
+	}
+
+	private static void ExecuteRerollBranch(bool flag6, bool flag5)
+	{
+		if (flag5)
+		{
+			if (_config.disaster_reroll_mode == "retreat")
+			{
+				float disaster_retreat_delay_sec = _config.disaster_retreat_delay_sec;
+				Plugin.WarnBoth($"[Reroll] DISASTER retreat-reroll: starting UI retreat sequence in {disaster_retreat_delay_sec}s (attempt #{_rerollCount}) — no attempt consumed.");
+				MainThreadDispatcher.ScheduleOnMainThread(delegate
+				{
+					if (!RerollToggles.Master || !RerollToggles.Disaster)
+					{
+						Plugin.WarnBoth("[Reroll] 災厄 reroll 開關在等待期間被關掉 — 取消這次撤退。");
+					}
+					else
+					{
+						AutoPlayer.StartDisasterReroll();
+					}
+				}, disaster_retreat_delay_sec);
+			}
+			else
+			{
+				Plugin.WarnBoth("[Reroll] DISASTER: disaster_reroll_mode is not \"retreat\" — log only, retreat manually to reroll.");
+			}
+		}
+		else if (flag6 && _config.exploration_reroll_mode == "defeat")
+		{
+			bool flag8 = !_explorationInPlaceReroll;
+			float num4 = (flag8 ? _config.exploration_defeat_resume_delay_sec : _config.exploration_defeat_delay_sec);
+			Plugin.WarnBoth($"[Reroll] EXPLORATION defeat-reroll: scheduling party-wipe defeat in {num4}s ({(flag8 ? "post-復歸" : "in-place")}, attempt #{_rerollCount})...");
+			_defeatAttempts = 0;
+			_defeatMgrActiveSince = -1f;
+			_explorationInPlaceReroll = true;
+			AutoPlayer.RetryChallenge = true;
+			if (_config.auto_play)
+			{
+				AutoPlayer.Enabled = true;
+			}
+			MainThreadDispatcher.ScheduleOnMainThread(delegate
+			{
+				if (!RerollToggles.Master || !RerollToggles.Exploration)
+				{
+					Plugin.WarnBoth("[Reroll] 探索 reroll 開關在等待期間被關掉 — 取消這次全滅。");
+					AutoPlayer.RetryChallenge = false;
+				}
+				else
+				{
+					TriggerExplorationDefeat();
+				}
+			}, num4);
+		}
+		else if (_config.mode == "scene_reload")
+		{
+			Plugin.WarnBoth($"[Reroll] SCENE_RELOAD: Scheduling Boot scene load (attempt #{_rerollCount})...");
+			ArmLandingGate("scene_reload → Boot");
+			WriteMarker();
+			int attempt = _rerollCount;
+			MainThreadDispatcher.ScheduleOnMainThread(delegate
+			{
+				try
+				{
+					Plugin.LogBoth($"[Reroll] Loading Boot scene now (attempt #{attempt})...");
+					SceneManager.LoadScene("Boot");
+					Plugin.LogBoth("[Reroll] Boot scene load triggered on main thread.");
+				}
+				catch (Exception value8)
+				{
+					Plugin.ErrorBoth($"[Reroll] SceneManager.LoadScene failed: {value8}");
+					Plugin.WarnBoth("[Reroll] Fallback: restarting process...");
+					RestartViaDmm();
+				}
+			}, 1.5f);
+		}
+		else if (_config.mode == "nether_reload")
+		{
+			float num5 = Math.Max(0f, _config.nether_return_delay_sec);
+			float num6 = Math.Max(num5, _config.reload_delay_sec);
+			Plugin.WarnBoth($"[Reroll] NETHER_RELOAD: return to floor selection in {num5:0.0}s; hold re-entry for {num6:0.0}s total (attempt #{_rerollCount}).");
+			_netherReloadPending = true;
+			_netherTransitionPending = true;
+			MarkNetherRollResponse();
+			NetherAutoPather.SuppressFor(num6);
+			if (_config.auto_play)
+			{
+				AutoPlayer.Enabled = true;
+			}
+			AutoPlayer.ArmNetherErrorWatch(30f);
+			MainThreadDispatcher.ScheduleOnMainThread(TransitionNetherFloorSelection, num5);
+		}
+		else if (_config.mode == "title_reload")
+		{
+			Plugin.WarnBoth($"[Reroll] TITLE_RELOAD: returning to title scene in-process (attempt #{_rerollCount})...");
+			ArmLandingGate("title_reload");
+			_explorationInPlaceReroll = false;
+			AutoPlayer.RetryChallenge = false;
+			if (_config.auto_play)
+			{
+				AutoPlayer.Enabled = true;
+			}
+			MainThreadDispatcher.ScheduleOnMainThread(ChangeToTitleLoadingScene, _config.reload_delay_sec);
+		}
+		else if (_config.mode == "restart")
+		{
+			Plugin.WarnBoth($"[Reroll] RESTART: Relaunching via DMM (attempt #{_rerollCount})...");
+			WriteMarker();
+			Task.Delay(1000).ContinueWith(delegate
+			{
+				RestartViaDmm();
+			});
+		}
+		else if (_config.mode == "auto_reroll")
+		{
+			Plugin.WarnBoth("[Reroll] AUTO-REROLL: Closing game in 2 seconds...");
+			WriteMarker();
+			Task.Delay(2000).ContinueWith(delegate
+			{
+				Environment.Exit(0);
+			});
+		}
+	}
+
+	public static void OnNetherCharacterDied(string characterName)
+	{
+		try
+		{
+			if (_config == null)
+			{
+				return;
+			}
+			if (!RerollToggles.Master || !RerollToggles.Nether)
+			{
+				Plugin.LogBoth($"[DeathWatch] NETHER character died ({characterName}) — reroll toggle OFF, no action.");
+				return;
+			}
+			if (LastQuestType != 110 && LastQuestType != 111)
+			{
+				Plugin.LogBoth($"[DeathWatch] character died ({characterName}) but quest_type={LastQuestType} is not NETHER — ignored (death reroll only applies to the two Nether modes).");
+				return;
+			}
+			_rerollCount++;
+			Plugin.WarnBoth($"[Reroll] NETHER character died ({characterName}) — trigger reroll (attempt #{_rerollCount}, mode={_config.mode}); same action as no-match reroll.");
+			ExecuteRerollBranch(flag6: false, flag5: false);
+		}
+		catch (Exception value)
+		{
+			Plugin.ErrorBoth("[DeathWatch] NETHER death reroll failed: " + value);
 		}
 	}
 
@@ -496,7 +534,7 @@ public static class DropAnalyzer
 		try
 		{
 			Plugin.LogBoth("[Reroll] Invoking Project.Title.TopScene.ChangeToTitleLoadingScene()...");
-			TopScene.ChangeToTitleLoadingScene();
+			Project.Title.TopScene.ChangeToTitleLoadingScene();
 			Plugin.LogBoth("[Reroll] ChangeToTitleLoadingScene() returned — title transition started.");
 			AutoPlayer.SuppressClicksFor(_config.post_reload_grace_sec);
 		}
@@ -670,14 +708,14 @@ public static class DropAnalyzer
 			for (int i = 0; i < sceneCount; i++)
 			{
 				Scene sceneAt = SceneManager.GetSceneAt(i);
-				list.Add(((Scene)(ref sceneAt)).name + (((Scene)(ref sceneAt)).isLoaded ? "" : "(LOADING)"));
+				list.Add(sceneAt.name + (sceneAt.isLoaded ? "" : "(LOADING)"));
 			}
 			DefaultInterpolatedStringHandler defaultInterpolatedStringHandler = new DefaultInterpolatedStringHandler(29, 3);
 			defaultInterpolatedStringHandler.AppendLiteral("scenes[");
 			defaultInterpolatedStringHandler.AppendFormatted(string.Join(",", list));
 			defaultInterpolatedStringHandler.AppendLiteral("] active='");
 			Scene activeScene = SceneManager.GetActiveScene();
-			defaultInterpolatedStringHandler.AppendFormatted(((Scene)(ref activeScene)).name);
+			defaultInterpolatedStringHandler.AppendFormatted(activeScene.name);
 			defaultInterpolatedStringHandler.AppendLiteral("' battleHud=");
 			defaultInterpolatedStringHandler.AppendFormatted(AutoPlayer.IsBattleUiLive() ? "LIVE" : "-");
 			return defaultInterpolatedStringHandler.ToStringAndClear();

@@ -13,6 +13,8 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Reroll;
 
 public static class ForceChainAuto

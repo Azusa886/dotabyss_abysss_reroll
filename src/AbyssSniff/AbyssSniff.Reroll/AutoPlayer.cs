@@ -17,6 +17,8 @@ using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Reroll;
 
 public class AutoPlayer : MonoBehaviour
@@ -151,7 +153,7 @@ public class AutoPlayer : MonoBehaviour
 
 	private const int MaxSameClicks = 8;
 
-	private readonly Dictionary<string, float> _lastClick = new Dictionary<string, float>();
+	private readonly System.Collections.Generic.Dictionary<string, float> _lastClick = new System.Collections.Generic.Dictionary<string, float>();
 
 	public static bool Enabled { get; set; }
 
@@ -245,7 +247,7 @@ public class AutoPlayer : MonoBehaviour
 	{
 	}
 
-	public static void Init(IEnumerable<string> targets, IEnumerable<string> centerTargets, float preClickDelay, float idleCenterClickSec, float centerYFrac)
+	public static void Init(System.Collections.Generic.IEnumerable<string> targets, System.Collections.Generic.IEnumerable<string> centerTargets, float preClickDelay, float idleCenterClickSec, float centerYFrac)
 	{
 		//IL_01d4: Unknown result type (might be due to invalid IL or missing references)
 		//IL_01df: Expected O, but got Unknown
@@ -258,7 +260,7 @@ public class AutoPlayer : MonoBehaviour
 		{
 			_centerYFrac = centerYFrac;
 		}
-		List<string> list = new List<string>();
+		System.Collections.Generic.List<string> list = new System.Collections.Generic.List<string>();
 		if (targets != null)
 		{
 			foreach (string target in targets)
@@ -278,7 +280,7 @@ public class AutoPlayer : MonoBehaviour
 			});
 		}
 		_targets = list.ToArray();
-		List<string> list2 = new List<string>();
+		System.Collections.Generic.List<string> list2 = new System.Collections.Generic.List<string>();
 		if (centerTargets != null)
 		{
 			foreach (string centerTarget in centerTargets)
@@ -333,7 +335,7 @@ public class AutoPlayer : MonoBehaviour
 				BlockScreenGuard = !BlockScreenGuard;
 				ManualLogSource log = Plugin.Log;
 				bool flag = false;
-				BepInExWarningLogInterpolatedStringHandler val = new BepInExWarningLogInterpolatedStringHandler(33, 1, ref flag);
+				BepInExWarningLogInterpolatedStringHandler val = new BepInExWarningLogInterpolatedStringHandler(33, 1, out flag);
 				if (flag)
 				{
 					((BepInExLogInterpolatedStringHandler)val).AppendLiteral("[AutoPlay] F6 → BlockScreenGuard ");
@@ -367,6 +369,14 @@ public class AutoPlayer : MonoBehaviour
 		}
 		_scanTimer = 0f;
 		_logTimer += 0.3f;
+		try
+		{
+			BattleDeathWatcher.Tick();
+		}
+		catch (Exception exDeath)
+		{
+			Plugin.ErrorBoth("[DeathWatch] tick error: " + exDeath.Message);
+		}
 		if (!RerollToggles.Master)
 		{
 			if (!_masterOffLogged)
@@ -443,7 +453,7 @@ public class AutoPlayer : MonoBehaviour
 			{
 				_logTimer = 0f;
 			}
-			List<string> list = (flag ? new List<string>() : null);
+			System.Collections.Generic.List<string> list = (flag ? new System.Collections.Generic.List<string>() : null);
 			Button val2 = null;
 			string text = null;
 			string text2 = null;
@@ -838,7 +848,7 @@ public class AutoPlayer : MonoBehaviour
 		try
 		{
 			Scene activeScene = SceneManager.GetActiveScene();
-			value = ((Scene)(ref activeScene)).name ?? "?";
+			value = activeScene.name ?? "?";
 		}
 		catch
 		{
@@ -1075,7 +1085,7 @@ public class AutoPlayer : MonoBehaviour
 		//IL_0077: Expected O, but got Unknown
 		try
 		{
-			List<string> list = new List<string>();
+			System.Collections.Generic.List<string> list = new System.Collections.Generic.List<string>();
 			Il2CppReferenceArray<Object> val = HookProfiler.Sweep(Il2CppType.Of<TMP_Text>());
 			if (val != null)
 			{
@@ -1670,14 +1680,14 @@ public class AutoPlayer : MonoBehaviour
 				return;
 			}
 			Vector2 val = default(Vector2);
-			((Vector2)(ref val))._002Ector((float)Screen.width / 2f, (float)Screen.height * _centerYFrac);
+			val = new Vector2((float)Screen.width / 2f, (float)Screen.height * _centerYFrac);
 			PointerEventData val2 = new PointerEventData(current)
 			{
 				position = val,
-				button = (InputButton)0,
+				button = (UnityEngine.EventSystems.PointerEventData.InputButton)0,
 				pressPosition = val
 			};
-			List<RaycastResult> val3 = new List<RaycastResult>();
+			Il2CppSystem.Collections.Generic.List<RaycastResult> val3 = new Il2CppSystem.Collections.Generic.List<RaycastResult>();
 			current.RaycastAll(val2, val3);
 			if (val3.Count == 0)
 			{

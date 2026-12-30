@@ -4,6 +4,8 @@ using AbyssSniff.Patches;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Reroll;
 
 public class MainThreadDispatcher : MonoBehaviour

@@ -8,6 +8,8 @@ using Project.Master;
 using Project.Nether.FloorSelection;
 using UnityEngine;
 
+using Object = UnityEngine.Object;
+
 namespace AbyssSniff.Reroll;
 
 public sealed class NetherAutoPather : MonoBehaviour
