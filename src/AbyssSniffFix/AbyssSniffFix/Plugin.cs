@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace AbyssSniffFix;
 
-[BepInPlugin("AbyssSniffFix", "AbyssSniffFix", "1.3.9")]
+[BepInPlugin("AbyssSniffFix", "AbyssSniffFix", "1.3.10")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource L;
@@ -217,6 +217,7 @@ public class Plugin : BasePlugin
 
             // 探索報酬 / 深淵結算画面2：统计带回的道具一次，并点「下一步」离开结算
             object nextBtn = find.Invoke(null, new object[] { "下一步" });
+            if (nextBtn == null) nextBtn = find.Invoke(null, new object[] { "次へ" });
             if (nextBtn != null)
             {
                 if (!_settleCounted)

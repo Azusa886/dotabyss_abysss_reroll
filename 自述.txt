@@ -1,7 +1,7 @@
 ﻿【Dot Abyss Remaster v1.8 更新自述】 2026-12-30
 
 本版基于原版 v1.6.4（已适配 2026-12-26 游戏更新：普通深渊 150 层 / 特殊深渊 30 层），
-包含 AbyssSniff 1.8 与 AbyssSniffFix 1.3.9。使用方法：先下载原仓库的 v1.6.4 版本，
+包含 AbyssSniff 1.8 与 AbyssSniffFix 1.3.10。使用方法：先下载原仓库的 v1.6.4 版本，
 再用本包 BepInEx 覆盖到游戏根目录（关闭游戏与 DMM 后操作）。
 
 一、深渊入口自动交互（AbyssSniffFix）

@@ -36,7 +36,7 @@
 | 91–150 常规 | 強敵/Boss（3,2） | 金≥2 或 紅≥1 | 50 |
 
 - 規則中的保留條件是 **OR**，任一項達標即保留該場；`reroll_attempt_cap=0` 表示無上限。
-- 同包附帶 `AbyssSniffFix` v1.3.9：深淵入口自動交互（消耗/消費→確定→出撃→行わない→挑む）、檢查點三次確認（続行する→行わない→送らない）、結算畫面1自動點「確認後繼續」、結算畫面2全量統計寫入 `BepInEx/plugins/abyss.txt`、右上角面板「深淵刷取次數」(- / + 按鈕，進入結算畫面1 時 -1，0 次不再進深淵)。
+- 同包附帶 `AbyssSniffFix` v1.3.10：深淵入口自動交互（消耗/消費→確定→出撃→行わない→挑む）、檢查點三次確認（続行する→行わない→送らない）、結算畫面1自動點「確認後繼續」、結算畫面2全量統計寫入 `BepInEx/plugins/abyss.txt`、右上角面板「深淵刷取次數」(- / + 按鈕，進入結算畫面1 時 -1，0 次不再進深淵)。
 
 ## v1.8 更新自述（2026-12-30）
 
@@ -69,7 +69,7 @@
 - `你需要先下载https://github.com/DotGoodGirl114514/dotabyss-remaster的1.6.4版本再使用本项目的releases进行替换`.
 - `v1.8/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
 - `src/AbyssSniff/`：stage14 反编译 C# 源码（含 `AbyssSniff.csproj`，仅为参考工程，编译需自行提供 BepInEx/Project/Il2CppInterop 等引用）。
-- `src/AbyssSniffFix/`：AbyssSniffFix v1.3.9 源码（`Plugin.cs`）。
+- `src/AbyssSniffFix/`：AbyssSniffFix v1.3.10 源码（`Plugin.cs`）。
 - `tools/patches/`：`patch_stage5..14.ps1` IL 补丁脚本（Mono.Cecil）。
 - `更新说明.md`：本次修改说明与 SHA-256。
 
