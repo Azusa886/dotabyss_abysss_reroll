@@ -377,6 +377,14 @@ public class AutoPlayer : MonoBehaviour
 		{
 			Plugin.ErrorBoth("[DeathWatch] tick error: " + exDeath.Message);
 		}
+		try
+		{
+			NetherFloorAutoSelector.Tick();
+		}
+		catch (Exception exFloor)
+		{
+			Plugin.ErrorBoth("[FloorSelect] tick error: " + exFloor.Message);
+		}
 		if (!RerollToggles.Master)
 		{
 			if (!_masterOffLogged)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace AbyssSniffFix;
 
-[BepInPlugin("AbyssSniffFix", "AbyssSniffFix", "1.3.10")]
+[BepInPlugin("AbyssSniffFix", "AbyssSniffFix", "1.3.11")]
 public class Plugin : BasePlugin
 {
     internal static ManualLogSource L;
@@ -327,6 +327,8 @@ public class Plugin : BasePlugin
                 }
                 if (isDifficulty)
                 {
+                    // 普通深渊开始前先等主插件把「右侧最大楼层」选好，再点 确定/確定
+                    if (HoldFloorConfirm()) return;
                     b = find.Invoke(null, new object[] { "确定" });
                     if (b != null) label = "确定";
                     if (b == null)
@@ -372,6 +374,21 @@ public class Plugin : BasePlugin
         {
             L?.LogWarning("[AbyssSniffFix] AfterScan: " + ex.Message);
         }
+    }
+
+    private static bool HoldFloorConfirm()
+    {
+        try
+        {
+            var asm = FindAsm();
+            if (asm == null) return false;
+            var t = asm.GetType("AbyssSniff.Reroll.NetherFloorAutoSelector");
+            if (t == null) return false;
+            var m = t.GetMethod("ShouldHoldConfirm", BindingFlags.Public | BindingFlags.Static);
+            if (m == null) return false;
+            return (bool)m.Invoke(null, null);
+        }
+        catch { return false; }
     }
 
     private static bool ClickButton(object b)
