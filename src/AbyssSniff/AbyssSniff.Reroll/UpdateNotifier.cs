@@ -76,9 +76,9 @@ public static class UpdateNotifier
 				return;
 			}
 			ApplyVersionOverride(releaseInfo);
-			if (!TryParseVersion("1.10", out var version) || !TryParseVersion(releaseInfo.Tag, out var version2))
+			if (!TryParseVersion("1.11", out var version) || !TryParseVersion(releaseInfo.Tag, out var version2))
 			{
-				Plugin.WarnBoth($"[Update] Cannot compare local '{"1.10"}' with remote '{releaseInfo.Tag}'.");
+				Plugin.WarnBoth($"[Update] Cannot compare local '{"1.11"}' with remote '{releaseInfo.Tag}'.");
 				return;
 			}
 			if (version2 <= version)
@@ -293,7 +293,7 @@ public static class UpdateNotifier
 			DrawRect(new Rect(num3, num4, num, num2), new Color(0.055f, 0.06f, 0.075f, 0.98f));
 			DrawRect(new Rect(num3, num4, num, 7f), new Color(0.18f, 0.55f, 0.92f, 1f));
 			GUI.Label(new Rect(num3 + 24f, num4 + 24f, num - 48f, 34f), "AbyssSniff 有新版本", _titleStyle);
-			GUI.Label(new Rect(num3 + 24f, num4 + 66f, num - 48f, 30f), "目前 v1.10  →  最新 " + pendingRelease.Tag, _versionStyle);
+			GUI.Label(new Rect(num3 + 24f, num4 + 66f, num - 48f, 30f), "目前 v1.11  →  最新 " + pendingRelease.Tag, _versionStyle);
 			GUI.Label(new Rect(num3 + 28f, num4 + 106f, num - 56f, 28f), pendingRelease.Title, _versionStyle);
 			Rect rect = default(Rect);
 			rect = new Rect(num3 + 24f, num4 + 144f, num - 48f, num2 - 224f);

@@ -4,7 +4,7 @@
 
 - 出了问题建议去找：龙娘、猫娘、大肥鱼
 - 支援：PC-X 版（已适配 2026-12-26 游戏更新：常规深渊 150 层 / 特殊深渊 30 层）
-- 当前版本：**v1.10**（基于原仓库 [DotGoodGirl114514/dotabyss-remaster](https://github.com/DotGoodGirl114514/dotabyss-remaster) 的 **v1.6.4** 修改；原版功能介绍、截图等请见原仓库）
+- 当前版本：**v1.11**（基于原仓库 [DotGoodGirl114514/dotabyss-remaster](https://github.com/DotGoodGirl114514/dotabyss-remaster) 的 **v1.6.4** 修改；原版功能介绍、截图等请见原仓库）
 
 ## 相较原版 v1.6.4 的改动
 
@@ -37,6 +37,13 @@
 
 - 規則中的保留條件是 **OR**，任一項達標即保留該場；`reroll_attempt_cap=0` 表示無上限。
 - 同包附帶 `AbyssSniffFix` v1.3.10：深淵入口自動交互（消耗/消費→確定→出撃→行わない→挑む）、檢查點三次確認（続行する→行わない→送らない）、結算畫面1自動點「確認後繼續」、結算畫面2全量統計寫入 `BepInEx/plugins/abyss.txt`、右上角面板「深淵刷取次數」(- / + 按鈕，進入結算畫面1 時 -1，0 次不再進深淵)。
+
+## v1.11 更新自述（2026-12-31）
+
+- **普通深渊自动选择最大楼层后自动完成确认（AbyssSniff）**：进入普通深渊（`NetherType.Nether1`）的楼层/難易度选择界面（`Project.Nether.Party.FloorLevelSelect.SubViewController`）时，自动切到「检查点」模式并选中右侧最大楼层；选好后自动点击界面确认按钮（`_confirmButton`，AppButton）完成确认，不再依赖「確定」文本匹配。
+  - 确认按钮不可交互时等待重试；点击成功后不重复点击；5 秒超时放行，由 AbyssSniffFix 1.3.11 的「确定/確定」点击兜底。
+- 其余同 v1.10：仅普通深渊生效；不依赖界面语言（日语原版 / 中文翻译补丁均可）；不影响特殊深渊、探索、災厄。
+- 版本号：AbyssSniff 1.10 → 1.11。
 
 ## v1.10 更新自述（2026-12-31）
 
@@ -81,8 +88,8 @@
 ## 仓库内容 / 安装
 
 - `你需要先下载https://github.com/DotGoodGirl114514/dotabyss-remaster的1.6.4版本再使用本项目的releases进行替换`.
-- `v1.10/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
-- `src/AbyssSniff/`：stage14 反编译 C# 源码（含 `AbyssSniff.csproj`；v1.10 已修复反编译语法/类型歧义并加入角色死亡重开、普通深渊自动选最大楼层功能，编译需自行提供 .NET 6 参考程序集与 BepInEx/Project/Il2CppInterop 等引用）。
+- `v1.11/`：发布包（`BepInEx/plugins/AbyssSniff/AbyssSniff.dll`、`reroll_config.json`、`BepInEx/plugins/AbyssSniffFix/AbyssSniffFix.dll`、`更新说明.md`、`SHA256SUMS.txt`）。关闭游戏与 DMM 后把 `BepInEx` 覆盖到游戏根目录即可；安装/升级细节见原仓库 README 或 `更新说明.md`。
+- `src/AbyssSniff/`：stage14 反编译 C# 源码（含 `AbyssSniff.csproj`；v1.11 已修复反编译语法/类型歧义并加入角色死亡重开、普通深渊自动选最大楼层并在选好后自动确认功能，编译需自行提供 .NET 6 参考程序集与 BepInEx/Project/Il2CppInterop 等引用）。
 - `src/AbyssSniffFix/`：AbyssSniffFix v1.3.10 源码（`Plugin.cs`）。
 - `tools/patches/`：`patch_stage5..14.ps1` IL 补丁脚本（Mono.Cecil）。
 - `更新说明.md`：本次修改说明与 SHA-256。

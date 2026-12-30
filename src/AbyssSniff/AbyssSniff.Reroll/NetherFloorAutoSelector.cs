@@ -26,6 +26,10 @@ public static class NetherFloorAutoSelector
 
 	private static float _lastScroll;
 
+	private static float _lastConfirmClick;
+
+	private static bool _confirmClicked;
+
 	private static float _lastLog;
 
 	private static int _attempts;
@@ -34,7 +38,7 @@ public static class NetherFloorAutoSelector
 
 	public static bool ShouldHoldConfirm()
 	{
-		if (_done || _gaveUp || _screenSince < 0f)
+		if (_gaveUp || _screenSince < 0f)
 		{
 			return false;
 		}
@@ -54,6 +58,7 @@ public static class NetherFloorAutoSelector
 					_screenSince = -1f;
 					_done = false;
 					_gaveUp = false;
+					_confirmClicked = false;
 					_attempts = 0;
 					_loggedScreen = false;
 				}
@@ -68,19 +73,30 @@ public static class NetherFloorAutoSelector
 				_screenSince = Time.time;
 				_done = false;
 				_gaveUp = false;
+				_confirmClicked = false;
 				_attempts = 0;
 				_loggedScreen = false;
 				_lastAction = 0f;
 				_lastScroll = 0f;
+				_lastConfirmClick = 0f;
 			}
-			if (_done || _gaveUp)
+			if (_gaveUp)
 			{
 				return;
 			}
 			if (Time.time - _screenSince > SelectTimeoutSec)
 			{
 				_gaveUp = true;
-				Plugin.WarnBoth($"[FloorSelect] auto-select timed out after {SelectTimeoutSec:0.0}s (selected={SafeSelected(subViewController)}) — letting confirm proceed.");
+				Plugin.WarnBoth($"[FloorSelect] auto-select timed out after {SelectTimeoutSec:0.0}s (selected={SafeSelected(subViewController)}, done={_done}) — letting confirm proceed.");
+				return;
+			}
+			if (_done)
+			{
+				if (!_confirmClicked && Time.time - _lastAction >= 0.5f)
+				{
+					_lastAction = Time.time;
+					TryClickConfirm(subViewController, "retry");
+				}
 				return;
 			}
 			if (Time.time - _lastAction < 0.25f)
@@ -157,7 +173,8 @@ public static class NetherFloorAutoSelector
 			if (flag && (num4 == targetFloor || (num4 < 0 && flag2)))
 			{
 				_done = true;
-				Plugin.LogBoth($"[FloorSelect] max floor already selected: {targetFloor}F (index={targetIndex}, rp={num5}, selected={num4}); auto-select done.");
+				Plugin.LogBoth($"[FloorSelect] max floor selected: {targetFloor}F (index={targetIndex}, rp={num5}, selected={num4}); auto-select done — clicking confirm.");
+				TryClickConfirm(subViewController, "selected");
 				return;
 			}
 			if (!flag)
@@ -166,7 +183,8 @@ public static class NetherFloorAutoSelector
 				if (SafeIsSelected(subViewController._checkPointSelectableView) && SafeSelected(subViewController) == targetFloor)
 				{
 					_done = true;
-					Plugin.LogBoth($"[FloorSelect] max floor {targetFloor}F selected after switching to checkpoint mode.");
+					Plugin.LogBoth($"[FloorSelect] max floor {targetFloor}F selected after switching to checkpoint mode — clicking confirm.");
+					TryClickConfirm(subViewController, "after-checkpoint-mode");
 				}
 				return;
 			}
@@ -207,6 +225,47 @@ public static class NetherFloorAutoSelector
 		catch (Exception ex3)
 		{
 			LogThrottled("[FloorSelect] tick error: " + ex3.Message);
+		}
+	}
+
+	private static bool TryClickConfirm(SubViewController sub, string reason)
+	{
+		try
+		{
+			AppButton appButton = sub._confirmButton;
+			if (appButton == null)
+			{
+				LogThrottled("[FloorSelect] confirm button is null — cannot confirm.");
+				return false;
+			}
+			if (Time.time - _lastConfirmClick < 0.8f)
+			{
+				return false;
+			}
+			bool flag = false;
+			try
+			{
+				flag = appButton.interactable;
+			}
+			catch
+			{
+				flag = true;
+			}
+			if (!flag)
+			{
+				LogThrottled("[FloorSelect] confirm button not interactable yet — waiting.");
+				return false;
+			}
+			_lastConfirmClick = Time.time;
+			appButton.onClick.Invoke();
+			_confirmClicked = true;
+			Plugin.LogBoth($"[FloorSelect] clicked confirm (_confirmButton, {reason}) — max floor selected, confirm submitted.");
+			return true;
+		}
+		catch (Exception ex)
+		{
+			LogThrottled("[FloorSelect] confirm click failed: " + ex.Message);
+			return false;
 		}
 	}
 
